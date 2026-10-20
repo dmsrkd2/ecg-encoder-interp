@@ -1,7 +1,10 @@
-data/
-outputs/
-checkpoints/
+/data/
+/outputs/
+/checkpoints/
 .venv/
 __pycache__/
 .pytest_cache/
 *.pyc
+
+.envs/
+.conda-pkgs/
