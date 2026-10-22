@@ -1,0 +1,2 @@
+# Preserve reviewed historical artifacts byte-for-byte, including original CSV EOLs.
+reports/artifacts/** -text -whitespace
