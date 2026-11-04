@@ -34,18 +34,18 @@ MERL은 README·finetune 코드/notebook·CSN/CPSC split CSV9개, Challenge는 S
 
 | 구성요소 | 배포 주소 | 가중치 revision | 받은 위치 | 크기(bytes) | SHA256 |
 |---|---|---|---|---:|---|
-| ST-MEM | [배포](https://drive.google.com/file/d/1E7J-A1HqWa2f08T6Sfk5uWk-_CFJhOYQ/view) | Drive: git revision unavailable | `checkpoints/session02/st_mem_vit_base_encoder.pth` | 340,663,413 | `6f63d370fd1a2ccf2fbddd681571adf985eeae3f652973f0071342a39b7793d6` |
-| HeartLang | [배포](https://huggingface.co/PKUDigitalHealth/HeartLang/resolve/b8118c1bc34a43cc2202b6d30267244ac7fc52c1/checkpoints/vqhbr/MIMIC-IV/checkpoint-100.pth) | b8118c1bc34a43cc2202b6d30267244ac7fc52c1 | `checkpoints/session02/HeartLang_vqhbr.pth` | 291,691,311 | `c510f170c34cc134dcea61c92d11cd9d117dbe6d80c6662e72d3276011397490` |
-| HeartLLM | [배포](https://drive.google.com/file/d/14G8MbTjaNsbrXW7lL9wYQ5dOaK80y-KL/view) | Drive: git revision unavailable | `checkpoints/session02/HeartLLM_best.pt` | 16,705,364 | `dac8eb10ff1a99bb6788806b3015855f3b6ab75a5c67c6242de0844f229e37b5` |
-| ECG-Byte | [배포](https://drive.google.com/file/d/1-xcF4ALcp_H_zVZg4ply-ksGx_bvc1v5/view) | Drive: git revision unavailable | `checkpoints/session02/ECGByte_tokenizer_3500.pkl` | 215,241 | `4a7d20ca9c30b35f2a29d1744a92b2ec9c0038719a8cd38ac287b763221bf0cb` |
-| encodec | [배포](https://dl.fbaipublicfiles.com/encodec/v0/encodec_24khz-d7cc33bc.th) | versioned HTTP v0; no weight git revision | `checkpoints/session02/encodec_24khz-d7cc33bc.th` | 93,171,529 | `d7cc33bcf1aad7f2dad9836f36431530744abeace3ca033005e3290ed4fa47bf` |
-| TOTEM | [배포](https://drive.google.com/drive/u/0/folders/1TSwPHDMAhcpe2AKl4xsVbUUmAvd_Tp-Z) | Drive folder; original item ID not recorded | `checkpoints/session02/totem_final_model.pth` | 1,267,773 | `85b54c65ca75b510073430e6977c33c6ac5b2fa617d53cb1663bf30ebb928fdf` |
+| ST-MEM | [배포](https://drive.google.com/file/d/1E7J-A1HqWa2f08T6Sfk5uWk-_CFJhOYQ/view) | Drive: git revision unavailable | `checkpoints/tokenizer-comparison/small-backbone/st_mem_vit_base_encoder.pth` | 340,663,413 | `6f63d370fd1a2ccf2fbddd681571adf985eeae3f652973f0071342a39b7793d6` |
+| HeartLang | [배포](https://huggingface.co/PKUDigitalHealth/HeartLang/resolve/b8118c1bc34a43cc2202b6d30267244ac7fc52c1/checkpoints/vqhbr/MIMIC-IV/checkpoint-100.pth) | b8118c1bc34a43cc2202b6d30267244ac7fc52c1 | `checkpoints/tokenizer-comparison/small-backbone/HeartLang_vqhbr.pth` | 291,691,311 | `c510f170c34cc134dcea61c92d11cd9d117dbe6d80c6662e72d3276011397490` |
+| HeartLLM | [배포](https://drive.google.com/file/d/14G8MbTjaNsbrXW7lL9wYQ5dOaK80y-KL/view) | Drive: git revision unavailable | `checkpoints/tokenizer-comparison/small-backbone/HeartLLM_best.pt` | 16,705,364 | `dac8eb10ff1a99bb6788806b3015855f3b6ab75a5c67c6242de0844f229e37b5` |
+| ECG-Byte | [배포](https://drive.google.com/file/d/1-xcF4ALcp_H_zVZg4ply-ksGx_bvc1v5/view) | Drive: git revision unavailable | `checkpoints/tokenizer-comparison/small-backbone/ECGByte_tokenizer_3500.pkl` | 215,241 | `4a7d20ca9c30b35f2a29d1744a92b2ec9c0038719a8cd38ac287b763221bf0cb` |
+| encodec | [배포](https://dl.fbaipublicfiles.com/encodec/v0/encodec_24khz-d7cc33bc.th) | versioned HTTP v0; no weight git revision | `checkpoints/tokenizer-comparison/small-backbone/encodec_24khz-d7cc33bc.th` | 93,171,529 | `d7cc33bcf1aad7f2dad9836f36431530744abeace3ca033005e3290ed4fa47bf` |
+| TOTEM | [배포](https://drive.google.com/drive/u/0/folders/1TSwPHDMAhcpe2AKl4xsVbUUmAvd_Tp-Z) | Drive folder; original item ID not recorded | `checkpoints/tokenizer-comparison/small-backbone/totem_final_model.pth` | 1,267,773 | `85b54c65ca75b510073430e6977c33c6ac5b2fa617d53cb1663bf30ebb928fdf` |
 
-소스 코드 commit은 위 clone 표 및 [파일별 원장](reports/third_party_files.csv)의 `source_code_commit`에 기록했다. 코드 commit과 가중치 revision은 다르다. Drive/HTTP 파일에는 Git commit이 없으므로 임의 hash를 만들지 않고 로컬 파일 SHA256으로 식별한다. HeartLang은 고정 Hugging Face commit의 LFS SHA256과 로컬 파일이 일치했다. TOTEM은 원 공개 폴더와 파일 hash를 보존했지만 다운로드 개별 item ID가 기록되지 않아 정확한 단일 파일 URL은 미확정이다. 이 사실은 파일 원장에도 표시했다.
+소스 코드 commit은 위 clone 표 및 [파일별 원장](docs/third-party-files.csv)의 `source_code_commit`에 기록했다. 코드 commit과 가중치 revision은 다르다. Drive/HTTP 파일에는 Git commit이 없으므로 임의 hash를 만들지 않고 로컬 파일 SHA256으로 식별한다. HeartLang은 고정 Hugging Face commit의 LFS SHA256과 로컬 파일이 일치했다. TOTEM은 원 공개 폴더와 파일 hash를 보존했지만 다운로드 개별 item ID가 기록되지 않아 정확한 단일 파일 URL은 미확정이다. 이 사실은 파일 원장에도 표시했다.
 
 ## 외부 clone에 동봉된 가중치·보조 학습 산출물
 
-아래는 clone을 받을 때 함께 받은 파일이다. 동봉 경로의 git blob과 로컬 파일의 일치를 확인했다. 주소·commit·SHA256은 [전체 파일 원장](reports/third_party_files.csv)에 있다.
+아래는 clone을 받을 때 함께 받은 파일이다. 동봉 경로의 git blob과 로컬 파일의 일치를 확인했다. 주소·commit·SHA256은 [전체 파일 원장](docs/third-party-files.csv)에 있다.
 
 | 구성요소 | 받은 위치 | 크기(bytes) |
 |---|---|---:|
@@ -66,5 +66,5 @@ BIOT3종 중 본 비교의 사용 가중치는 EEG-PREST-16-channels다. LaBraM�
 - `src/backbones/xresnet1d.py`는 위 benchmark commit의 `code/models/xresnet1d.py`를 프로젝트 입력/출력에 맞춘 코드다. `src/backbones/head.py`는 같은 benchmark 계열 head/pooling 연결을 제공한다. 원 라이선스는 `src/backbones/BENCHMARK_LICENSE`에 유지한다. 전체 외부 저장소를 포함하는 것은 아니다.
 - 나머지 tokenizer adapter는 외부 clone의 정의를 import하거나 읽으며 clone 자체를 복사해서 게시하지 않는다. 복원에는 별도 clone/가중치가 필요하다.
 - 코드와 공개 가중치의 라이선스 범위는 같다고 가정하지 않는다. 각 고정 원본의 LICENSE/README를 따른다. 프로젝트 전체를 특정 라이선스로 새로 지정하지 않았다.
-- 공개 encoder의 학습 코호트와 데이터 누출 한계는 [감사 보고](reports/audit_2026-10-22.md)를 따른다. 공개 파일의 byte provenance가 training record provenance를 보증하지는 않는다.
-- 논문 PDF/HTML/추출문 사본은 `outputs/session08/sources/` 등 로컬에만 남긴다. 출처 링크는 `LITERATURE.md`, `LITERATURE_METHODS.md`에 있고, 작은 문헌 출처 manifest만 `reports/artifacts/session08/sources/manifest.json`에 포함한다.
+- 공개 encoder의 학습 코호트와 데이터 누출 한계는 [감사 보고](docs/ISSUES.md)를 따른다. 공개 파일의 byte provenance가 training record provenance를 보증하지는 않는다.
+- 논문 PDF/HTML/추출문 사본은 `outputs/literature/comparison-methods/` 등 로컬에만 남긴다. 출처 링크는 `docs/LITERATURE.md`, `docs/LITERATURE_METHODS.md`에 있고, 작은 문헌 출처 manifest만 `reports/artifacts/literature/comparison-methods/manifest.json`에 포함한다.
