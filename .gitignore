@@ -1,0 +1,13 @@
+.vscode
+__pycache__/
+
+checkpoints/*
+!checkpoints/.gitkeep
+
+datasets/ecg_datasets/*
+!datasets/ecg_datasets/.gitkeep
+
+logs
+# Record-level ECG results and waveforms stay on the machine that produced them.
+reports/**/a0_vs_a0prime/
+.pytest_cache/
