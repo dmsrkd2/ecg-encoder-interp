@@ -14,3 +14,6 @@ reports/**/a0_vs_a0prime/
 
 # Phase 1b per-record data and waveforms live only on the execution host.
 /reports/a0prime_phase1b
+
+# Keep experiment predictions, record IDs and model states on the execution host.
+/results/
