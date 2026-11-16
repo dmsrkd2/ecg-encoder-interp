@@ -256,3 +256,22 @@ Prepared split caches use `{dataset}_QRS/{category}` (A0) or `{dataset}_QRS_A0pr
 On meta1 the raw MIMIC ZIP can be encoded directly with its raw lead-quality measurements and the original split row order. For example, `python scripts/a0prime/cache_mimic.py --batch 0 --split train --workers 4 --limit 200 --output-root /path/to/cache` creates `sample_first_200/MIMIC-IV_QRS_A0prime/batch_0`. Without `--limit`, it writes the whole split under the output root. Select a filesystem with space for the full cache when encoding all batches. A sample cache takes the first rows of the original split; the comparison script draws a random sample across all records.
 
 Both MERL preparation scripts now save the raw quality sidecars. To add only those arrays to an existing complete CPSC2018 split, run `python datasets/dataset_preprocess/CPSC2018/make_cpsc_dataset.py --quality-only --workers 4`. For CSN use `datasets/dataset_preprocess/CSN/make_csn_datasets.py` with the same flags.
+
+
+To build the prepared downstream NPY inputs for phase 1b, set the raw paths and
+a fresh `prepared_root` in `configs/paths.yaml`, then run:
+
+```bash
+OPENBLAS_NUM_THREADS=1 python scripts/a0prime/prepare_downstream_npy.py --workers 6
+python scripts/a0prime/compare_preprocessing.py --phase1b --datasets CPSC2018 CSN PTB-XL --workers 6
+```
+
+CPSC2018 and CSN use the original MERL row order. PTB-XL uses 100 Hz WFDB
+inputs, the vendored SCP task selection, folds 1–8/9/10, and a separate
+training-fold scaler for each of the six tasks. The builder saves the original
+label matrices, row IDs and pre-scaling lead quality with the float64 signals.
+The default PTB comparison uses the `all` task so each distinct record appears
+once. For a fine-tuning task add e.g. `--datasets PTB-XL --ptb-category form
+--output-dir reports/a0prime_phase1b/ptbxl_tasks/form`. Existing prepared
+directories are protected. The raw regression can also fit the exact all-task
+scaler in `scaler_scratch` (or `TMPDIR`) when the fitted scaler file is absent.
