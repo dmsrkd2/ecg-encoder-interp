@@ -228,3 +228,27 @@ If you found our work useful in your research, please consider citing our works 
 > url={https://openreview.net/forum?id=6Hz1Ko087B},
 > }
 > ```
+
+### A0 / A0prime preprocessing
+
+Run these commands from the repository root. Paths to waveforms, optional HR references, prepared input arrays, and cache roots are in `configs/paths.yaml`. Relative paths in that file start at its directory. The MIMIC reader accepts the original ZIP or extracted release. For PTB-XL set `features` to the PTB-XL+ 12SL CSV. An existing all-task PTB-XL scaler avoids rereading the training folds to fit the original scaler.
+
+```bash
+# Full comparison: all available downstream records, 20,000 MIMIC ECGs, sampling seed 0.
+python scripts/a0prime/compare_preprocessing.py --workers 8
+
+# Separate 200-record smoke output, using the same sampling seed.
+python scripts/a0prime/compare_preprocessing.py --limit 200 --workers 4 --output-dir reports/smoke200
+
+# Write one prepared waveform split. Use A0 for the original tokenizer.
+python QRSTokenizer.py --dataset_name CPSC2018 --category data --stage train \
+  --tokenizer_variant A0prime --workers 4 --no-plot
+
+python -m pytest -q -rs tests
+```
+
+The comparison writes `reports/a0_vs_a0prime.md`, record-level CSV, word padding and beat count histograms, failure log, and 20 ranked 12-lead plots. Missing datasets, HR references, and undefined HRs are reported with their coverage. HR error uses the median detected RR interval and the available machine HR. Positive numbers in the low-amplitude count-difference statistic mean A0prime detected more beats. A missing dataset's real-record regression is skipped. The only additional test package is in `requirements-test.txt`; synthetic waveforms are generated with NumPy.
+
+Prepared split caches use `{dataset}_QRS/{category}` (A0) or `{dataset}_QRS_A0prime/{category}`. An existing split is protected from replacement. Both retain the original three NPY filenames and dtypes. A0prime also writes `{stage}_own_mask.npy` (uint8, N×256×96) and `{stage}_metadata.jsonl.gz`. Each JSON line holds the source row, the count of leads used by XQRS, every accepted 100 Hz index, and a selected-lead × detected-beat matrix of applied baseline offsets in tokenizer-input units, including beats omitted by sentence truncation. Output sequence rows, indices, masks and labels (when provided) stay aligned after a failed record. See `{stage}_record_indices.npy` and `{stage}_failures.jsonl` for the source mapping.
+
+`configs/a0prime.yaml` controls lead rejection and baseline estimation. The default rail rule rejects a lead if at least 10% of finite samples equal an empirical extremum distinct from the median. The default invalid-fraction cutoff is 20%; flatness uses a standard deviation below 1e−6. Supply `{stage}_invalid_fractions.npy` and `{stage}_saturation_fractions.npy` (source records × original leads) alongside prepared splits to use raw quality. For historical arrays without them, quality is measured at the tokenizer input. Raw quality lost to imputation or artificial padding cannot be recovered from these arrays. The raw-data comparison uses pre-imputation, pre-padding quality. Setting `baseline_mode: none` turns off subtraction within A0prime. The original tokenizer geometry and boundary exceptions are detailed in [the upstream findings](notes/a0prime_findings.md).
