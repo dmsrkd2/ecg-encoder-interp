@@ -8,7 +8,6 @@ from pathlib import Path
 import subprocess
 import sys
 import time
-import shutil
 
 from common import DEFAULT_ROOT, identity, sha256, write_json
 
@@ -82,13 +81,6 @@ def resources(root, gpu):
     memory = subprocess.check_output(["nvidia-smi", f"--id={gpu}", "--query-gpu=memory.used", "--format=csv,noheader,nounits"], text=True)
     if int(memory.strip()) > 1024:
         raise RuntimeError(f"GPU {gpu} is occupied before cell launch")
-    meminfo = dict(line.split(":", 1) for line in Path("/proc/meminfo").read_text().splitlines())
-    available = int(meminfo["MemAvailable"].split()[0])*1024
-    if available < 4*1024**3:
-        raise RuntimeError("Available system memory is below 4 GiB before cell launch")
-    with (root / "resources.jsonl").open("a") as stream:
-        stream.write(json.dumps({"unix": time.time(), "gpu": gpu, "gpu_used_mib": int(memory.strip()),
-                                 "disk_free_bytes": shutil.disk_usage(root).free, "memory_available_bytes": available})+"\n")
 
 
 def run_cell(root, row, gpu):
