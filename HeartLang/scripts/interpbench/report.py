@@ -43,8 +43,13 @@ def collect(root):
 
 
 def paired(root, manifest, cells):
-    sys.path.insert(0, str(root / "interpbench"))
-    from scripts.summarize_multiscale_sae_patient_bootstrap import interval
+    previous_path = sys.path[:]
+    try:
+        # The host repository has a regular scripts package, unlike the official namespace.
+        sys.path[:] = [str(root / "interpbench")] + [entry for entry in previous_path if Path(entry or ".").resolve() != PROJECT]
+        from scripts.summarize_multiscale_sae_patient_bootstrap import interval
+    finally:
+        sys.path[:] = previous_path
     family_by_concept = {row["concept_id"]: row["family"] for row in read_csv(root / "interpbench/configs/concepts.csv") if row["main"] == "yes"}
     by_key = {(row["model"], int(row["layer"]), int(row["expansion_E"]), int(row["seed"])): row for row in manifest}
     valid = {(cell["model"], cell["layer"], cell["E"], cell["seed"]): cell["fidelity_pass"] for cell in cells}
@@ -193,6 +198,8 @@ def make_report(root):
         lead += "환자 표본 신뢰구간은 고정된 백본·SAE·선택 좌표에 대한 불확실성이며 사전학습 시드 변동을 포함하지 않는다. 입력 효과와 사전학습 효과의 인과 분리를 주장하지 않는다."
     else:
         lead = f"공식 분할과 정상 동작 검사를 통과해 진행 중이다. 현재 공식 SAE {len(cells)}/180셀, dense {len(dense_groups)}/720 모델·층·방법·그룹 조합이 완료됐다. 완료 전까지 학습 및 무작위 대조군의 접근성 차이나 사전학습 효과를 결론내리지 않는다."
+    if (root / "continuation_failure.json").exists():
+        lead = "실행 오류로 후속 작업을 중단했다. 상세 원인은 outputs/heartlang-interpbench/continuation_failure.json과 단계별 로그에 보존했다. 아래는 중단 시점의 완료 결과이며 전체 분석을 완료한 결과가 아니다.\n\n"+lead.replace("진행 중이다", "일부 완료했다")
     paper = [
         {"모델": "CARDIAC-FM", "dense ridge": .764, "dense 1D": .377, "SAE 1D": .320, "random 1D": .232},
         {"모델": "CSFM", "dense ridge": .651, "dense 1D": .301, "SAE 1D": .266, "random 1D": .190},
