@@ -17,6 +17,12 @@ def main(root):
     from sklearn.preprocessing import StandardScaler
     from tempfile import TemporaryDirectory
 
+    for arm in ("A0", "v2_own"):
+        atlas = root / "results/probe_features" / suffix(arm, None)
+        complete = json.loads((atlas / "complete.json").read_text())
+        if sha256(atlas / "layer_11_mean.npy") != complete["files"]["layer_11_mean.npy"]:
+            raise ValueError("Final-layer feature hash differs from the completed atlas")
+
     sys.path.insert(0, str(PROJECT / "HeartLang"))
     from scripts.a0prime.prepare_downstream_npy import ptb_selection
     raw_root = PROJECT / "data/ptb-xl-a-large-publicly-available-electrocardiography-dataset-1.0.3"
