@@ -24,7 +24,7 @@ def rows(root):
 
 
 def ordered_hash(records):
-    return hashlib.sha256("".join(f"{row['ecg_id']},{row['split']}\n" for row in records).encode()).hexdigest()
+    return hashlib.sha256("\n".join(f"{row['ecg_id']}\t{row['split']}" for row in records).encode()).hexdigest()
 
 
 def reserve(root, required):
