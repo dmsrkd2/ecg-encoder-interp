@@ -11,6 +11,7 @@ import numpy as np
 
 from common import DEFAULT_ROOT, PROJECT, identity, sha256, write_json
 from grid import read_csv, write_csv
+from policy import active_manifest, revised
 
 
 def table(rows, fields):
@@ -21,7 +22,7 @@ def table(rows, fields):
 
 
 def collect(root):
-    path = root / "results/multiscale_sae/training_manifest.csv"
+    path = active_manifest(root)
     if not path.exists():
         return [], []
     manifest, cells = read_csv(path), []
@@ -130,6 +131,9 @@ def paired(root, manifest, cells):
 
 
 def make_report(root):
+    if revised(root):
+        from report_amended import main
+        return main(root)
     artifacts = PROJECT / "HeartLang/reports/interpbench"
     artifacts.mkdir(exist_ok=True)
     manifest, cells = collect(root)

@@ -10,6 +10,7 @@ import sys
 import time
 
 from common import DEFAULT_ROOT, identity, sha256, write_json
+from policy import active_manifest, revised
 
 
 def read_csv(path):
@@ -26,6 +27,8 @@ def write_csv(path, rows):
 
 
 def manifest(root):
+    if revised(root):
+        return read_csv(active_manifest(root))
     sys.path.insert(0, str(root / "interpbench"))
     from benchmark_v1.multiscale_sae import build_manifest_rows_from_specs, discover_layer_specs
     models = {name: name for name in ("heartlang_a0", "heartlang_v2own", "heartlang_random_a0", "heartlang_random_v2own")}
@@ -99,7 +102,7 @@ def run_cell(root, row, gpu):
         write_json(config_path, {**identity(), "manifest_row": row, "device": f"cuda:{gpu}",
                      "input_sha256": {str(path): sha256(path) for path in inputs}, "wrapper_sha256": sha256(__file__)})
     command = [sys.executable, str(root / "interpbench/scripts/run_multiscale_sae_task.py"),
-               "--manifest", str(root / "results/multiscale_sae/training_manifest.csv"), "--task-index", row["task_index"],
+               "--manifest", str(active_manifest(root)), "--task-index", row["task_index"],
                "--device", f"cuda:{gpu}", "--concepts", str(root / "results/manifest/concepts_matrix.csv"), "--checkpoint-every", "100"]
     started = time.monotonic()
     print(f"공식 SAE 시작: GPU {gpu}, {row['model']}, 층 {row['layer']}, E={row['expansion_E']}, seed={row['seed']}", flush=True)
@@ -154,6 +157,12 @@ def e8_gate(root, rows):
 
 def main(root, stage):
     rows = manifest(root)
+    if revised(root):
+        selected = [row for row in rows if (int(row["expansion_E"]) == 8 and "random" not in row["model"])] if stage == "e8" else rows
+        if not reconstruction_guard(root, rows)["passed"]:
+            return False
+        run_stage(root, selected)
+        return reconstruction_guard(root, rows)["passed"]
     first = [row for row in rows if "random" not in row["model"] and int(row["expansion_E"]) == 8]
     if stage == "e8":
         elapsed = run_stage(root, first)
@@ -168,6 +177,25 @@ def main(root, stage):
     rest = [row for row in rows if row not in first]
     run_stage(root, rest)
     return True
+
+
+def reconstruction_guard(root, rows):
+    completed = []
+    for row in rows:
+        path = Path(row["metrics"])
+        if path.exists():
+            payload = json.loads(path.read_text())
+            if payload.get("status") == "complete":
+                completed.append(payload)
+    poor = sum(item["validation"]["recon_R2"] < .90 for item in completed)
+    original = [item for item in completed if int(item["expansion_E"]) == 8 and "random" not in item["model"]]
+    initial_poor = sum(item["validation"]["recon_R2"] < .90 for item in original)
+    passed = not ((len(original) == 30 and initial_poor > 15) or poor > len(rows)/2)
+    result = {**identity(), "passed": passed, "completed_cells": len(completed), "planned_cells": len(rows),
+              "reconstruction_below_090": poor, "original_E8_below_090": initial_poor,
+              "rule": "R2 below 0.90 in a strict majority only; dead fraction never excludes cells or stops execution."}
+    write_json(root / "amendment1/reconstruction_guard.json", result)
+    return result
 
 
 if __name__ == "__main__":
