@@ -301,12 +301,13 @@ def make_report(root):
         sections[heading+1] = "무작위 SAE와 환자 bootstrap을 실행하지 않아 두 차이의 차이는 계산하지 않았다. 계획은 E=8에서 네 모델이 모두 충실도를 통과한 동일 층·seed에 대해 (학습 v2−학습 A0)−(무작위 v2−무작위 A0)를 동일 환자 재표집으로 비교하는 것이었다."
         heading = sections.index("## Dense 기준선")
         sections[heading+1] = "멈춤 조건에 따라 dense ridge, 원 좌표 및 무작위 사전 20시드 기준선을 실행하지 않았다. 백본 초기화 0의 두 표현은 이미 추출했지만 초기화 1/2 반복과 dense 평가는 진행하지 않았다. 따라서 학습 백본의 차이와 무작위 백본의 차이를 구분하는 결론은 아직 없다."
-        heading = sections.index("### Dense 초기화 변동과 두 차이 비교")
-        sections[heading+1] = "초기화 1/2의 표현과 dense 기준선을 실행하지 않아 초기화 변동 및 dense 두 차이의 차이도 계산하지 않았다."
     position = sections.index("## 원 논문 6개 모델 참고값")
     sections[position:position] = ["### Dense 초기화 변동과 두 차이 비교",
         "먼저 각 모델의 다섯 층을 같은 비중으로 평균하고, 무작위 투영 대조군은 20개 투영 시드를 먼저 평균한다. 무작위 백본의 v2−A0 차이를 공유 초기화 0/1/2별로 구한 뒤 그 세 차이의 평균과 표본 표준편차를 표시한다. 아래 표의 표준편차는 초기화 변동이며 환자 재표집 신뢰구간이 아니다. 두 차이의 차이는 점 추정치로만 기술한다.",
         table(dense_differences, ["method", "trained_delta", "random_delta_mean", "random_delta_init_sd", "difference_of_differences", "random_initializations"])]
+    if stopped_at_gate:
+        heading = sections.index("### Dense 초기화 변동과 두 차이 비교")
+        sections[heading+1] = "초기화 1/2의 표현과 dense 기준선을 실행하지 않아 초기화 변동 및 dense 두 차이의 차이도 계산하지 않았다."
     if cells:
         import matplotlib
         matplotlib.use("Agg")
