@@ -76,8 +76,11 @@ def main(root):
                     f"변경한 지시에 따라 재개했다. 현재 SAE {len(cells)}/300셀, dense {len(list((root / 'dense').glob('*/layer_*/complete.json')))}/40개 모델·층 조합이 완료됐다.")
     main_comparisons = [row for row in contrasts if row.get("metric") == "semantic_alignment" and row.get("comparison") in ("trained_v2_minus_A0", "random_v2_minus_A0", "difference_of_differences")]
     if complete:
+        introduction += " 접근성은 49개 개념의 평균 test |r|를 다섯 SAE 폭에 걸쳐 적분한 AUC다."
+        labels = {"trained_v2_minus_A0": "학습 백본의 v2−A0", "random_v2_minus_A0": "무작위 백본의 v2−A0", "difference_of_differences": "두 차이의 차이(학습−무작위)"}
         for row in main_comparisons:
-            introduction += f" {row['comparison']}: {float(row['difference']):+.4f}, 95% CI [{float(row['ci_low']):+.4f}, {float(row['ci_high']):+.4f}], {row['interpretation']}."
+            introduction += f" {labels[row['comparison']]}는 {float(row['difference']):+.4f} [95% CI {float(row['ci_low']):+.4f}, {float(row['ci_high']):+.4f}]이다."
+        introduction += " 이번 고정 체크포인트에서는 v2의 이점이 사전학습 없이도 나타났고 무작위 백본에서 그 차이가 더 컸다. 사전학습이 임상 측정값 접근성의 v2 이점을 더 키웠다는 해석은 지지하지 않는다."
     else:
         introduction += " 최종 접근성 비교와 사전학습 효과의 차이는 전체 다섯 폭이 완성된 뒤 판단한다."
     if progress["status"] == "stopped":
@@ -100,7 +103,7 @@ def main(root):
         "기존에 고정한 train 2,000건의 float32 토큰에서 차원별 최대 절댓값/정확한 중앙값 비율 >100을 집계했다. 첫 단어, 패딩 인접, 리드·시간 ID 위치별 집계는 outliers/<모델>/positions.csv에 있다. 진단 결과에 맞춰 학습 설정을 바꾸지 않았다.",
         table(outliers, ["model", "layer", "tokens", "flagged_dimensions", "flagged_tokens", "flagged_token_fraction"]),
         "## 전 셀 충실도·접근성·coverage",
-        "아래는 완료한 셀만의 중간 표이며 각 행에서 세 시드가 모두 완료됐는지 확인한다. **충실도 미달 셀도 포함한다.** dead는 SAE 좌표 중 val에서 한 번도 활성화되지 않은 비율이며 VQ 코드 사용률과 다르다.",
+        ("아래는 300셀 전체의 층·폭별 세 시드 평균이다." if complete else "아래는 완료한 셀만의 중간 표이며 각 행에서 세 시드가 모두 완료됐는지 확인한다.")+" **충실도 미달 셀도 포함한다.** dead는 SAE 좌표 중 val에서 한 번도 활성화되지 않은 비율이며 VQ 코드 사용률과 다르다.",
         table(surface, ["model", "layer", "E", "seeds", "val_R2", "val_dead", "val_L0", "fidelity_pass_fraction", "test_abs_r", "coverage"]),
         "공식 audit_multiscale_sae.py의 모델 통과 비율은 세 시드의 R²와 dead를 먼저 평균한 뒤 층·폭 25개 그룹에 결합 기준을 적용한다. 모델 표의 fidelity_pass_fraction은 이 정의를 따른다. 추가로 개별 시드 75셀의 통과 비율도 per_seed_cell_pass_fraction으로 구분해 남긴다. 층·폭 표의 비율은 해당 세 개별 시드의 통과 비율이다. 어느 정의도 셀 제외에 사용하지 않는다.",
         table(fidelity, ["model", "cells", "layer_scale_groups", "fidelity_pass_fraction", "per_seed_cell_pass_fraction", "R2_below_090_fraction", "mean_dead_fraction", "mean_L0"]),
@@ -119,7 +122,7 @@ def main(root):
         "고정 alpha=10 ridge, train 4096건에서 선택한 원 좌표, 공통 무작위 사전 20시드(930000–930019)를 원 공식 함수로 계산한다. Ridge는 전체 train으로 적합한다. 무작위 백본 초기화는 0/1/2이며 각 초기화마다 A0와 v2가 같은 가중치를 공유한다. SAE 통과 여부와 무관하게 바로 진행한다.",
         "완료된 dense의 요약은 다섯 층과 49개 개념을 같은 비중으로 평균한 test |r|다. 무작위 사전은 각 층에서 20개 투영 시드를 먼저 평균하고, 무작위 백본은 공유 초기화 세 개에서 A0와 v2를 짝지어 차이를 구한다. 아래는 고정 시험 자료의 점 추정치이며 환자 신뢰구간은 계산하지 않았다.",
         table(dense_points, ["method", "trained_A0", "trained_v2", "trained_delta", "random_A0_mean", "random_v2_mean", "random_delta_mean", "random_delta_init_sd", "difference_of_differences"]),
-        ("완료된 dense 점 추정에서는 세 기준선 모두 학습 및 무작위 백본에서 v2−A0가 양수다. 세 기준선 모두 무작위 백본의 차이가 학습 백본의 차이보다 커서 두 차이의 차이는 음수다. v2의 이점이 입력 차이만으로도 나타나는 양상이며, 사전학습이 이점을 더 키웠다는 결론을 지지하는 점 추정은 아니다. 환자 CI와 전체 SAE AUC가 아직 없으면 통계적으로 차이를 확인했다고 해석하지 않는다." if dense_points else "dense 기준선은 아직 전체 조합이 완료되지 않았다."),
+        ("완료된 dense 점 추정에서는 세 기준선 모두 학습 및 무작위 백본에서 v2−A0가 양수다. 세 기준선 모두 무작위 백본의 차이가 학습 백본의 차이보다 커서 두 차이의 차이는 음수다. v2의 이점이 입력 차이만으로도 나타나는 양상이며, 사전학습이 이점을 더 키웠다는 결론을 지지하는 점 추정은 아니다. Dense 표에는 환자 CI가 없으므로 이 표만으로 통계적으로 차이를 확인했다고 해석하지 않는다. 위의 환자 CI가 있는 SAE 결과와 구분한다." if dense_points else "dense 기준선은 아직 전체 조합이 완료되지 않았다."),
         table(dense_rows, ["model", "layer", "method", "family", "replicates", "test_abs_r", "coverage"]),
         table(dense_comparison, ["method", "trained_delta", "random_delta_mean", "random_delta_init_sd", "difference_of_differences"]),
         "Dense 초기화 표준편차는 세 무작위 초기화의 변동이며 환자 CI가 아니다. 무작위 투영 20개는 이와 다른 반복이다. R²의 개념 평균은 주 지표로 사용하지 않는다.",
@@ -128,6 +131,30 @@ def main(root):
         "사전학습 백본은 변형마다 하나라 사전학습 시드 변동을 분리하지 못한다. 30/200 epoch 가중치이며 검출기·기준선·분할·VQ teacher 등 앞단 구성요소가 함께 바뀌었다. 자동 12SL/ECGDeli 측정값과 비패딩 평균을 사용하고 attention에는 패딩이 남는다. 환자 CI는 고정된 백본·SAE·train 선택 좌표에서 환자 표본 불확실성만 나타낸다. 이전에 본 test를 새로운 미사용 확증셋으로 표현하지 않는다.",
         "이전 표현 48.14 GiB, 48파일은 NAS에 전 파일 SHA-256 재검증 후 보관했고 기존 경로를 symlink로 보존했다. 원 가중치와 파형, SAE 결과는 지우지 않았다. 이전 중단은 당시 지시한 규칙에 따른 이력으로 보존하고 현재의 유효하지 않은 셀 제외 규칙으로 다시 적용하지 않는다.",
     ]
+    if complete:
+        clinical_rows = []
+        for name in ("RATE_RHYTHM", "INTERVAL", "AXIS", "AMPLITUDE", "ST_T"):
+            selected = {row["comparison"]: row for row in family if row["family"] == name and row["metric"] == "semantic_alignment"}
+            trained, random, interaction = (selected[key] for key in ("trained_v2_minus_A0", "random_v2_minus_A0", "difference_of_differences"))
+            clinical_rows.append({"family": name, "trained_delta": float(trained["difference"]), "trained_CI_low": float(trained["ci_low"]), "trained_CI_high": float(trained["ci_high"]),
+                                  "random_delta": float(random["difference"]), "difference_of_differences": float(interaction["difference"]),
+                                  "interaction_CI_low": float(interaction["ci_low"]), "interaction_CI_high": float(interaction["ci_high"]), "interpretation": interaction["interpretation"]})
+        write_csv(artifact / "clinical_group_summary.csv", clinical_rows)
+        layer_data = read_csv(summary / "layer_family_contrasts.csv")
+        layer_comparison = []
+        for layer in entry["layers"]:
+            selected = {row["comparison"]: row for row in layer_data if row["family"] == "ALL" and row["metric"] == "semantic_alignment" and int(row["layer"]) == layer}
+            trained, interaction = selected["trained_v2_minus_A0"], selected["difference_of_differences"]
+            layer_comparison.append({"layer": layer, "trained_delta": float(trained["difference"]), "CI_low": float(trained["ci_low"]), "CI_high": float(trained["ci_high"]),
+                                     "difference_of_differences": float(interaction["difference"]), "interaction_CI_low": float(interaction["ci_low"]), "interaction_CI_high": float(interaction["ci_high"]), "interpretation": interaction["interpretation"]})
+        write_csv(artifact / "layer_comparison_summary.csv", layer_comparison)
+        sections[2:2] = ["## 주요 결과 해석",
+            "학습 백본에서 v2−A0 접근성 차이는 다섯 개념 그룹과 다섯 층에서 모두 양수이고 각 환자 CI는 0을 포함하지 않는다. 가장 큰 그룹 차이는 리듬·타이밍(RATE_RHYTHM, +0.1683), 가장 큰 층 차이는 층 0(+0.0908)이었다. 이는 사전에 지정한 그룹·층의 기술적 비교이며 결과를 보고 모델별 최적 폭을 선택한 것이 아니다.",
+            table(clinical_rows, ["family", "trained_delta", "trained_CI_low", "trained_CI_high", "random_delta", "difference_of_differences", "interaction_CI_low", "interaction_CI_high", "interpretation"]),
+            "학습−무작위의 두 차이의 차이는 리듬·타이밍, 축, 진폭, ST/T 그룹에서 음수였다. 간격(INTERVAL) 그룹에서는 이 차이의 CI가 0을 포함해 차이를 확인하지 못했다. 층 0에서도 두 차이의 차이를 확인하지 못했고, 층 3·6·8·11에서는 무작위 백본의 v2 이점이 더 컸다.",
+            table(layer_comparison, ["layer", "trained_delta", "CI_low", "CI_high", "difference_of_differences", "interaction_CI_low", "interaction_CI_high", "interpretation"]),
+            "사전학습 전체가 무효라는 뜻은 아니다. A0는 학습−무작위의 접근성 AUC가 +0.0301 [0.0262, 0.0341]로 높았다. v2의 평균 접근성은 학습−무작위 −0.0023 [−0.0056, 0.0015]로 차이를 확인하지 못했지만 coverage AUC는 학습 쪽이 +0.0388 [0.0211, 0.0467] 높았다. Dense ridge 점 추정도 양쪽 모두 학습 백본이 높다. 이 작업은 자동 임상 측정값을 표현에서 꺼내기 쉬운 정도를 측정하며 진단 성능이나 사전학습 일반 효과를 대체하지 않는다."
+        ]
     from plots_amended import make_plots
     make_plots(root, surface)
     if (root / "report/clinical_accessibility_auc.png").exists():
