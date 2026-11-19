@@ -132,7 +132,11 @@ def main(root):
     fidelity_rows = []
     for model in models:
         selected = [item for item in fidelity if item["model"] == model]
-        fidelity_rows.append({"model": model, "cells": len(selected), "fidelity_pass_fraction": float(np.mean([item["pass"] for item in selected])),
+        layer_scales = [[item for item in selected if item["layer"] == layer and item["E"] == expansion] for layer in layers for expansion in expansions]
+        group_pass = [np.mean([item["R2"] for item in group]) >= .90 and np.mean([item["dead"] for item in group]) < .20 for group in layer_scales]
+        fidelity_rows.append({"model": model, "cells": len(selected), "layer_scale_groups": len(layer_scales),
+                              "fidelity_pass_fraction": float(np.mean(group_pass)),
+                              "per_seed_cell_pass_fraction": float(np.mean([item["pass"] for item in selected])),
                               "R2_below_090_fraction": float(np.mean([item["R2"] < .90 for item in selected])),
                               "mean_dead_fraction": float(np.mean([item["dead"] for item in selected])), "mean_L0": float(np.mean([item["L0"] for item in selected]))})
     stability = [row for path in (root / "results").glob("audit_*/stability_model_profiles.csv") for row in read_csv(path)]
