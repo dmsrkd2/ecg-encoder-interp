@@ -37,6 +37,22 @@ def main(root):
                    "coverage": float(np.mean([float(row["coverage_020"]) for row in values]))} for key, values in sorted(groups.items())]
     if dense_rows:
         write_csv(artifact / "dense_summary.csv", dense_rows)
+    dense_points = []
+    if len(list((root / "dense").glob("*/layer_*/complete.json"))) == 40:
+        for method in ("ridge", "native_coordinate", "random_dictionary"):
+            def point(model):
+                selected = [row["test_abs_r"] for row in dense_rows if row["model"] == model and row["method"] == method and row["family"] == "ALL"]
+                if len(selected) != 5:
+                    raise ValueError("A completed dense model must contain all five depths")
+                return float(np.mean(selected))
+            trained = [point(model) for model in ("heartlang_a0", "heartlang_v2own")]
+            random = np.asarray([[point(model+(f"_init{seed}" if seed else "")) for model in ("heartlang_random_a0", "heartlang_random_v2own")] for seed in (0, 1, 2)])
+            delta = random[:, 1]-random[:, 0]
+            dense_points.append({"method": method, "trained_A0": trained[0], "trained_v2": trained[1], "trained_delta": trained[1]-trained[0],
+                                 "random_A0_mean": float(random[:, 0].mean()), "random_v2_mean": float(random[:, 1].mean()),
+                                 "random_delta_mean": float(delta.mean()), "random_delta_init_sd": float(delta.std(ddof=1)),
+                                 "difference_of_differences": trained[1]-trained[0]-float(delta.mean())})
+        write_csv(artifact / "completed_dense_comparison.csv", dense_points)
     outliers = [row for path in (root / "outliers").glob("*/layers.csv") for row in read_csv(path)]
     concepts = [{"concept": row["concept_id"], "family": row["family"]} for row in read_csv(root / "interpbench/configs/concepts.csv") if row["main"] == "yes"]
     summary = root / "results/all_cells_summary"
@@ -101,6 +117,9 @@ def main(root):
         table(stability_auc, ["model", "multiscale_stability_auc", "multiscale_subspace_auc", "n_layer_scale_cells"]),
         "## 독립 dense 기준선",
         "고정 alpha=10 ridge, train 4096건에서 선택한 원 좌표, 공통 무작위 사전 20시드(930000–930019)를 원 공식 함수로 계산한다. Ridge는 전체 train으로 적합한다. 무작위 백본 초기화는 0/1/2이며 각 초기화마다 A0와 v2가 같은 가중치를 공유한다. SAE 통과 여부와 무관하게 바로 진행한다.",
+        "완료된 dense의 요약은 다섯 층과 49개 개념을 같은 비중으로 평균한 test |r|다. 무작위 사전은 각 층에서 20개 투영 시드를 먼저 평균하고, 무작위 백본은 공유 초기화 세 개에서 A0와 v2를 짝지어 차이를 구한다. 아래는 고정 시험 자료의 점 추정치이며 환자 신뢰구간은 계산하지 않았다.",
+        table(dense_points, ["method", "trained_A0", "trained_v2", "trained_delta", "random_A0_mean", "random_v2_mean", "random_delta_mean", "random_delta_init_sd", "difference_of_differences"]),
+        ("완료된 dense 점 추정에서는 세 기준선 모두 학습 및 무작위 백본에서 v2−A0가 양수다. 세 기준선 모두 무작위 백본의 차이가 학습 백본의 차이보다 커서 두 차이의 차이는 음수다. v2의 이점이 입력 차이만으로도 나타나는 양상이며, 사전학습이 이점을 더 키웠다는 결론을 지지하는 점 추정은 아니다. 환자 CI와 전체 SAE AUC가 아직 없으면 통계적으로 차이를 확인했다고 해석하지 않는다." if dense_points else "dense 기준선은 아직 전체 조합이 완료되지 않았다."),
         table(dense_rows, ["model", "layer", "method", "family", "replicates", "test_abs_r", "coverage"]),
         table(dense_comparison, ["method", "trained_delta", "random_delta_mean", "random_delta_init_sd", "difference_of_differences"]),
         "Dense 초기화 표준편차는 세 무작위 초기화의 변동이며 환자 CI가 아니다. 무작위 투영 20개는 이와 다른 반복이다. R²의 개념 평균은 주 지표로 사용하지 않는다.",
@@ -119,6 +138,8 @@ def main(root):
     receipt = root / "report/runs" / str(time.time_ns())
     paths = [root / "preregistration.json", active_manifest(root)]
     paths += [Path(row["metrics"]) for row in manifest if Path(row["metrics"]).exists()]
+    paths += list((root / "dense").glob("*/layer_*/complete.json")) + list((root / "dense").glob("*/layer_*/summary.csv"))
+    paths += list(summary.glob("*.csv")) + list((root / "outliers").glob("*/layers.csv"))
     write_json(receipt / "config.json", {**identity(), "script_sha256": sha256(__file__), "input_sha256": {str(path): sha256(path) for path in paths}, "include_all_cells": True})
     write_json(receipt / "complete.json", {"report_sha256": sha256(destination), "completed_sae_cells": len(cells), "progress": progress})
     print(f"변경 지시 보고서 갱신: SAE {len(cells)}/300셀, 충실도 제외 없음", flush=True)
