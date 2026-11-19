@@ -184,6 +184,7 @@ def make_report(root):
         write_csv(artifacts / "seed_stability.csv", stability)
     gate_path = root / "results/multiscale_sae/e8_gate.json"
     gate = json.loads(gate_path.read_text()) if gate_path.exists() else None
+    stopped_at_gate = gate is not None and not gate["passed"]
     sanity = json.loads((root / "sanity/gate.json").read_text())
     if gate and not gate["passed"]:
         lead = f"공식 E=8 30셀 중 {gate['passed_cells']}셀만 충실도 기준을 통과하여 지시한 멈춤 조건에 따라 중단했다."
@@ -200,6 +201,16 @@ def make_report(root):
         lead = f"공식 분할과 정상 동작 검사를 통과해 진행 중이다. 현재 공식 SAE {len(cells)}/180셀, dense {len(dense_groups)}/720 모델·층·방법·그룹 조합이 완료됐다. 완료 전까지 학습 및 무작위 대조군의 접근성 차이나 사전학습 효과를 결론내리지 않는다."
     if (root / "continuation_failure.json").exists():
         lead = "실행 오류로 후속 작업을 중단했다. 상세 원인은 outputs/heartlang-interpbench/continuation_failure.json과 단계별 로그에 보존했다. 아래는 중단 시점의 완료 결과이며 전체 분석을 완료한 결과가 아니다.\n\n"+lead.replace("진행 중이다", "일부 완료했다")
+    gate_groups = []
+    if gate:
+        for model in ("heartlang_a0", "heartlang_v2own"):
+            for layer in (0, 3, 6, 8, 11):
+                selected = [cell for cell in cells if cell["model"] == model and cell["layer"] == layer and cell["E"] == 8]
+                if selected:
+                    gate_groups.append({"model": model, "layer": layer, "passed": sum(cell["fidelity_pass"] for cell in selected),
+                                        "cells": len(selected), "val_R2_mean": float(np.mean([cell["val_R2"] for cell in selected])),
+                                        "val_dead_mean": float(np.mean([cell["val_dead"] for cell in selected]))})
+        write_csv(artifacts / "e8_fidelity_summary.csv", gate_groups)
     paper = [
         {"모델": "CARDIAC-FM", "dense ridge": .764, "dense 1D": .377, "SAE 1D": .320, "random 1D": .232},
         {"모델": "CSFM", "dense ridge": .651, "dense 1D": .301, "SAE 1D": .266, "random 1D": .190},
@@ -270,6 +281,28 @@ def make_report(root):
     ]
     position = sections.index("## 활성 이상치 진단")
     sections[position:position] = ["## 공식 개념 목록", "공식 configs/concepts.csv에서 main=yes인 49개를 그대로 사용한다. 결측률을 보고 개념을 추가·제외하지 않으며 train 통계로 대치한다. 모든 개념이 같은 비중을 갖고 다음 다섯 그룹으로 분류된다.", table(concepts, ["개념", "그룹"])]
+    if gate:
+        position = sections.index("## 공식 SAE 그리드")+1
+        note = ""
+        if stopped_at_gate:
+            note = ("**중단 사유는 재구성 R² 부족이 아니라 dead 비율이다.** 30셀 모두 val R²≥0.90이지만 21셀에서 dead≥0.20이었다. "
+                    "A0는 0/15셀, v2는 층 6·8·11의 9/15셀이 통과했다. "
+                    "dead는 VQ 코드가 아니라 SAE의 6,144개 좌표 중 val 기록 3,325건에서 한 번도 활성화되지 않은 좌표의 비율이다. "
+                    "재구성은 잘되더라도 이 사전 등록 기준에는 미달할 수 있다. "
+                    "두 모델이 함께 통과한 짝이 없어 유효한 SAE 접근성 차이의 비교와 환자 CI는 없다. "
+                    "이 결과만으로 임상 정보가 사라졌다거나 v2의 접근성이 향상됐다고 결론내리지 않는다.")
+        sections[position:position] = [note, table(gate_groups, ["model", "layer", "passed", "cells", "val_R2_mean", "val_dead_mean"])]
+    if stopped_at_gate:
+        heading = sections.index("### 환자 단위 차이와 개념 그룹")
+        sections[heading+1] = "멈춤 조건에 따라 환자 bootstrap과 접근성 차이 CI 계산을 실행하지 않았다. 계획은 동일 test 환자 2,862명을 공식 seed 20260714로 2,000회 재표집하여 공통 충실도 통과 셀만 비교하는 것이었다. A0의 모든 셀이 실패하여 공통 통과 짝은 0개다."
+        heading = sections.index("### SAE 시드 재현성")
+        sections[heading+1] = "멈춤 조건에 따라 decoder Hungarian matching과 100회 무작위 pairing 대조군은 실행하지 않았다. 위 표의 세 SAE 학습 시드 반복 완료와 decoder 재현성 분석 완료는 구분한다."
+        heading = sections.index("### 학습 백본과 무작위 백본의 차이 비교")
+        sections[heading+1] = "무작위 SAE와 환자 bootstrap을 실행하지 않아 두 차이의 차이는 계산하지 않았다. 계획은 E=8에서 네 모델이 모두 충실도를 통과한 동일 층·seed에 대해 (학습 v2−학습 A0)−(무작위 v2−무작위 A0)를 동일 환자 재표집으로 비교하는 것이었다."
+        heading = sections.index("## Dense 기준선")
+        sections[heading+1] = "멈춤 조건에 따라 dense ridge, 원 좌표 및 무작위 사전 20시드 기준선을 실행하지 않았다. 백본 초기화 0의 두 표현은 이미 추출했지만 초기화 1/2 반복과 dense 평가는 진행하지 않았다. 따라서 학습 백본의 차이와 무작위 백본의 차이를 구분하는 결론은 아직 없다."
+        heading = sections.index("### Dense 초기화 변동과 두 차이 비교")
+        sections[heading+1] = "초기화 1/2의 표현과 dense 기준선을 실행하지 않아 초기화 변동 및 dense 두 차이의 차이도 계산하지 않았다."
     position = sections.index("## 원 논문 6개 모델 참고값")
     sections[position:position] = ["### Dense 초기화 변동과 두 차이 비교",
         "먼저 각 모델의 다섯 층을 같은 비중으로 평균하고, 무작위 투영 대조군은 20개 투영 시드를 먼저 평균한다. 무작위 백본의 v2−A0 차이를 공유 초기화 0/1/2별로 구한 뒤 그 세 차이의 평균과 표본 표준편차를 표시한다. 아래 표의 표준편차는 초기화 변동이며 환자 재표집 신뢰구간이 아니다. 두 차이의 차이는 점 추정치로만 기술한다.",
