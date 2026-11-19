@@ -44,8 +44,10 @@ def main(root):
     contrasts = read_csv(summary / "model_contrasts.csv") if (summary / "model_contrasts.csv").exists() else []
     family = read_csv(summary / "family_contrasts.csv") if (summary / "family_contrasts.csv").exists() else []
     dense_comparison = read_csv(summary / "dense_learning_comparison.csv") if (summary / "dense_learning_comparison.csv").exists() else []
+    fidelity = read_csv(summary / "fidelity_fractions.csv") if (summary / "fidelity_fractions.csv").exists() else []
+    stability_auc = read_csv(summary / "stability_auc.csv") if (summary / "stability_auc.csv").exists() else []
     stability = [row for path in (root / "results").glob("audit_*/stability_layer_scale.csv") for row in read_csv(path)]
-    for name in ("model_auc.csv", "model_contrasts.csv", "family_contrasts.csv", "fidelity_fractions.csv", "dense_learning_comparison.csv", "stability_auc.csv"):
+    for name in ("model_auc.csv", "model_contrasts.csv", "family_contrasts.csv", "layer_family_contrasts.csv", "layer_auc.csv", "matched_scale.csv", "fidelity_fractions.csv", "dense_learning_comparison.csv", "stability_auc.csv"):
         if (summary / name).exists():
             (artifact / name).write_bytes((summary / name).read_bytes())
     if stability:
@@ -53,7 +55,7 @@ def main(root):
     progress = json.loads((root / "progress.json").read_text())
     guard_path = root / "amendment1/reconstruction_guard.json"
     guard = json.loads(guard_path.read_text()) if guard_path.exists() else None
-    complete = len(cells) == 300 and len(list((root / "dense").glob("*/layer_*/complete.json"))) == 40 and bool(profiles)
+    complete = len(cells) == 300 and len(list((root / "dense").glob("*/layer_*/complete.json"))) == 40 and (summary / "complete.json").exists()
     introduction = ("300셀 전체와 dense 기준선의 분석을 완료했다." if complete else
                     f"변경한 지시에 따라 재개했다. 현재 SAE {len(cells)}/300셀, dense {len(list((root / 'dense').glob('*/layer_*/complete.json')))}/40개 모델·층 조합이 완료됐다.")
     main_comparisons = [row for row in contrasts if row.get("metric") == "semantic_alignment" and row.get("comparison") in ("trained_v2_minus_A0", "random_v2_minus_A0", "difference_of_differences")]
@@ -84,6 +86,8 @@ def main(root):
         "## 전 셀 충실도·접근성·coverage",
         "아래는 완료한 셀만의 중간 표이며 각 행에서 세 시드가 모두 완료됐는지 확인한다. **충실도 미달 셀도 포함한다.** dead는 SAE 좌표 중 val에서 한 번도 활성화되지 않은 비율이며 VQ 코드 사용률과 다르다.",
         table(surface, ["model", "layer", "E", "seeds", "val_R2", "val_dead", "val_L0", "fidelity_pass_fraction", "test_abs_r", "coverage"]),
+        table(fidelity, ["model", "cells", "fidelity_pass_fraction", "R2_below_090_fraction", "mean_dead_fraction", "mean_L0"]),
+        "![모든 셀의 재구성·dead·충실도 통과 비율](../../outputs/heartlang-interpbench/report/all_cells_fidelity.png)",
         "## 모든 셀의 환자 bootstrap과 다섯 폭 AUC",
         "환자 2,862명에서 2,000회, 공통 seed 20260714로 재표집한다. BatchTopK는 고정 원 test 배치 256에서 한 번 계산하고 환자별 충분통계에 가중치를 적용한다. 모든 셀에서 환자 집합·군집 크기·재표집 설계 해시가 같아야 한다. R²의 SST 기준 평균도 고정한다. 세 SAE 시드는 매 재표집 안에서 평균하며 재표집하지 않는다.",
         "공식 log_auc 함수로 log(E)의 다섯 점 사다리꼴 면적을 log32−log1로 나누고 같은 다섯 층과 세 시드를 평균한다. 모델별 최적 폭 선택은 하지 않는다. 네 모델의 동일 환자 AUC를 빼서 비교하고, 학습 v2−A0와 무작위 v2−A0 및 두 차이의 차이를 보고한다. 95% CI가 0을 포함하면 차이를 확인하지 못했다고 쓴다.",
@@ -93,6 +97,7 @@ def main(root):
         "## 공식 시드 재현성",
         "모든 층·폭에서 활성 빈도 상위 최대 256개 non-dead decoder 방향을 signed cosine Hungarian matching으로 연결하고 100회 무작위 pairing 기준선과 비교한다. 충실도 미달 셀도 포함하며 공식 selected-subspace overlap과 다섯 폭 안정성 AUC를 함께 보고한다.",
         table(stability, ["model", "layer", "expansion_E", "matched_cosine_mean", "stability_above_random_mean", "subspace_overlap_mean"]),
+        table(stability_auc, ["model", "multiscale_stability_auc", "multiscale_subspace_auc", "n_layer_scale_cells"]),
         "## 독립 dense 기준선",
         "고정 alpha=10 ridge, train 4096건에서 선택한 원 좌표, 공통 무작위 사전 20시드(930000–930019)를 원 공식 함수로 계산한다. Ridge는 전체 train으로 적합한다. 무작위 백본 초기화는 0/1/2이며 각 초기화마다 A0와 v2가 같은 가중치를 공유한다. SAE 통과 여부와 무관하게 바로 진행한다.",
         table(dense_rows, ["model", "layer", "method", "family", "replicates", "test_abs_r", "coverage"]),
@@ -103,6 +108,11 @@ def main(root):
         "사전학습 백본은 변형마다 하나라 사전학습 시드 변동을 분리하지 못한다. 30/200 epoch 가중치이며 검출기·기준선·분할·VQ teacher 등 앞단 구성요소가 함께 바뀌었다. 자동 12SL/ECGDeli 측정값과 비패딩 평균을 사용하고 attention에는 패딩이 남는다. 환자 CI는 고정된 백본·SAE·train 선택 좌표에서 환자 표본 불확실성만 나타낸다. 이전에 본 test를 새로운 미사용 확증셋으로 표현하지 않는다.",
         "이전 표현 48.14 GiB, 48파일은 NAS에 전 파일 SHA-256 재검증 후 보관했고 기존 경로를 symlink로 보존했다. 원 가중치와 파형, SAE 결과는 지우지 않았다. 이전 중단은 당시 지시한 규칙에 따른 이력으로 보존하고 현재의 유효하지 않은 셀 제외 규칙으로 다시 적용하지 않는다.",
     ]
+    from plots_amended import make_plots
+    make_plots(root, surface)
+    if (root / "report/clinical_accessibility_auc.png").exists():
+        position = sections.index("## 공식 시드 재현성")
+        sections.insert(position, "![층·개념 그룹별 다섯 폭 접근성 AUC 차이와 95% 환자 CI](../../outputs/heartlang-interpbench/report/clinical_accessibility_auc.png)")
     destination = PROJECT / "HeartLang/reports/interpbench_a0_vs_v2.md"
     destination.write_text("\n\n".join(sections)+"\n")
     receipt = root / "report/runs" / str(time.time_ns())
