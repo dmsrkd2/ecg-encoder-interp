@@ -7,7 +7,10 @@ from common import ARTIFACTS, EXISTING, OFFICIAL, OUT, REPORT, identity, save, s
 
 def finish():
     verify_official()
+    plan = json.loads((OUT / 'execution_plan.json').read_text())
+    extraction = json.loads((OUT / 'features/complete.json').read_text())
     rows = read_csv(OUT / 'sae/training_manifest.csv')
+    training_seconds = sum(json.loads((__import__('pathlib').Path(row['checkpoint']).parent / 'training_complete.json').read_text())['seconds'] for row in rows)
     value, inputs, signature = aggregate(rows, OUT / 'sae/patient_bootstrap')
     previous = json.loads((OUT / 'heartlang_reaggregation.json').read_text())
     if signature != previous['patient_signature']:
@@ -55,6 +58,8 @@ def finish():
              '첫 연결에서 AVR/AVL/AVF와 aVR/aVL/aVF의 표기 차이로 중단돼, 임시 헤더의 대소문자 표기만 고쳤다. '
              '그 전 부분 파일과 로그는 recovery/header_case_v1에 보존했다. 파형·층·분할·지표·판정 기준은 바꾸지 않았다. '
              '공식 어댑터·SAE 학습·환자 bootstrap 스크립트는 수정하지 않았다.', '',
+             f"공개 인코더: `{plan['checkpoint']}`. SHA-256: `{plan['checkpoint_sha256']}`. "
+             f"공식 특징 추출 실제 {extraction['seconds']/60:.2f}분, SAE75셀 학습 합계 {training_seconds/3600:.2f} GPU시간이었다.", '',
              '## 5. 같은 정의의 수치', '',
              '| 모델 | 공식 S1 AUC [환자95% 구간] | 기존 HeartLang AUC | 이번 동일 정의 AUC [환자95% 구간] | 확인 상태 |',
              '|---|---|---|---|---|']
