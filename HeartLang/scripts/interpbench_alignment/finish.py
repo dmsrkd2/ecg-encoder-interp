@@ -15,6 +15,10 @@ def finish():
     reference = read_csv(ARTIFACTS / 'official_table_s1.csv')
     difference = value['aligned_auc']-.314
     reproduced = abs(difference) <= .01
+    comparability = ('ST-MEM 검증이 사전 허용오차 안에 들어왔다. 같은 집계 정의의 기술 비교로 나란히 제시할 수 있지만, '
+                     '허용오차 통과가 모든 입력·가중치·측정 조건의 동등성을 증명하지는 않는다.' if reproduced else
+                     'ST-MEM 재현이 사전 허용오차를 벗어났다. 집계 정의의 일치와 원 논문 수치의 실증적 비교 가능성은 별개다. '
+                     '공개 모델 논문 값은 참조로만 두고 HeartLang과의 직접 정량 비교 가능성은 보류한다.')
     value.update(model='ST-MEM', paper_rounded_auc=.314, difference_from_paper_rounded=difference,
                  reproduction='재현' if reproduced else '불일치')
     write_csv(ARTIFACTS / 'st_mem_reproduction.csv', [value])
@@ -63,6 +67,7 @@ def finish():
         lines.append(f"| {row['model']} | {paper} | {old} | {aligned} | {row['status']} |")
     lines += ['', f"ST-MEM 재현 판정: **{value['reproduction']}**. 이번 값과 사전 지정한 논문0.314의 차이는 {difference:+.6f}이며, "
               '절대 차이≤0.01이라는 실행 전 기준만 적용했다. 논문의 더 정밀한 점 추정치와 CI도 표에 함께 기재했다.', '',
+              comparability, '',
               'HeartLang 네 백본의 기존 수치와 새 수치는 같다. 기존 집계도 공식 log-E 적분과 동일75셀 평균을 사용했다. '
               '그러므로 새 값을 별도 정의의 접근성으로 교체할 필요가 없다. 평균 순서의 수치 차이는 부동소수점 반올림 범위였다. '
               'HeartLang SAE 재학습이나 추가 층·폭 학습은 하지 않았다.', '',

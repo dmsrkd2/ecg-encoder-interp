@@ -28,6 +28,7 @@ def aggregate(rows, bootstrap_root):
     from scripts.summarize_multiscale_sae_patient_bootstrap import log_auc, interval
     expected = {(layer, expansion, seed) for layer in [0, 3, 6, 8, 11]
                 for expansion in [1, 4, 8, 16, 32] for seed in [4311, 4312, 4313]}
+    concepts = [row['concept_id'] for row in read_csv(OFFICIAL / 'configs/concepts.csv') if row['main'] == 'yes']
     cells, signatures, inputs = {}, set(), {}
     for row in rows:
         key = (int(row['layer']), int(row['expansion_E']), int(row['seed']))
@@ -49,8 +50,10 @@ def aggregate(rows, bootstrap_root):
             distribution = np.asarray(values['semantic_alignment'], dtype=np.float64)
             if distribution.shape != (2000,) or not np.isfinite(distribution).all():
                 raise ValueError('Invalid bootstrap distribution')
-            if len(values['concept_names']) != 49:
+            if values['concept_names'].tolist() != concepts or len(concepts) != 49:
                 raise ValueError('Concept support mismatch')
+            if not np.isclose(np.abs(values['observed_concept_correlation']).mean(), point, atol=1e-8, rtol=0):
+                raise ValueError('Concept mean and stored semantic score disagree')
         cells[key] = (point, distribution)
         inputs[str(metadata_path)] = sha256(metadata_path)
         inputs[str(archive_path)] = sha256(archive_path)
