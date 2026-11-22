@@ -1,5 +1,6 @@
 """Append the completed protocol-aligned table without ranking models."""
 import json
+from pathlib import Path
 
 from aggregate import aggregate, read_csv, write_csv
 from common import ARTIFACTS, EXISTING, OFFICIAL, OUT, REPORT, identity, save, sha256, verify_official
@@ -10,7 +11,7 @@ def finish():
     plan = json.loads((OUT / 'execution_plan.json').read_text())
     extraction = json.loads((OUT / 'features/complete.json').read_text())
     rows = read_csv(OUT / 'sae/training_manifest.csv')
-    training_seconds = sum(json.loads((__import__('pathlib').Path(row['checkpoint']).parent / 'training_complete.json').read_text())['seconds'] for row in rows)
+    training_seconds = sum(json.loads((Path(row['checkpoint']).parent / 'training_complete.json').read_text())['seconds'] for row in rows)
     value, inputs, signature = aggregate(rows, OUT / 'sae/patient_bootstrap')
     previous = json.loads((OUT / 'heartlang_reaggregation.json').read_text())
     if signature != previous['patient_signature']:
@@ -76,6 +77,10 @@ def finish():
               'HeartLang 네 백본의 기존 수치와 새 수치는 같다. 기존 집계도 공식 log-E 적분과 동일75셀 평균을 사용했다. '
               '그러므로 새 값을 별도 정의의 접근성으로 교체할 필요가 없다. 평균 순서의 수치 차이는 부동소수점 반올림 범위였다. '
               'HeartLang SAE 재학습이나 추가 층·폭 학습은 하지 않았다.', '',
+              '기존 보고서 말미의 공개 모델 참고값은 E=8 calibration 표에서 온 값이다. 예를 들어 ST-MEM SAE1D .311과 '
+              'ECG-JEPA .342는 다섯 폭을 적분한 Table S1의 .314와 .351과 요약 범위가 다르다. '
+              '근거: 공식 `paper/generated/paper_table_accessibility_calibration.tex:5–10`, '
+              '`paper/sections/benchmark_design_multiscale.tex:59–61`. HeartLang 본문의 네 주요 값은 이미 Table S1 방식이다.', '',
               '## 6. 어댑터 차이와 비교의 한계', '',
               '| 항목 | 공식 공개 모델 경로 | HeartLang 네 백본 | 남는 차이 |', '|---|---|---|---|',
               '| 기록 평균 | 어댑터가 저장한 모든 층 토큰을 공식 build_probe_features에서 평균. ST-MEM hook은 SEP를 별도 제외하지 않음 | CLS와 channel0 패딩을 제외한 평균 | 같은 d=768이어도 readout 지지집합이 다름 |',
