@@ -1,0 +1,45 @@
+{
+  "sources": {
+    "HeartLang/reports/a0prime_phase1b.md": {
+      "commit": "79bb673ac2398ae6771ebd27a953540fdad32fa9",
+      "sha256": "416f5fb5accb7a2339769e64d60fa2c684bc08e13f8c1a21f40102300e904fd9",
+      "blob": "5418e4f6f6ceb1700955c75ee8c8c7c7aaeef625"
+    },
+    "reports/artifacts/heartlang-a0prime-v2/linear_probe_comparison.csv": {
+      "commit": "79bb673ac2398ae6771ebd27a953540fdad32fa9",
+      "sha256": "d412105eb7cc2719c65de2338e37820388807e21e6f45f16cc5d34c15148f9e1",
+      "blob": "c1361ce27531da585ec6fde3a80b96b385c146c6"
+    },
+    "HeartLang/reports/interpbench/model_auc.csv": {
+      "commit": "79bb673ac2398ae6771ebd27a953540fdad32fa9",
+      "sha256": "53d02dba09ba775d7abe1ec4dd2bfbc7d22cc71b7ab7dafe51d43f67b7cb61a1",
+      "blob": "2fec5879ce2c6d748eec57d0ad91bc177008983e"
+    },
+    "HeartLang/reports/interpbench/model_contrasts.csv": {
+      "commit": "79bb673ac2398ae6771ebd27a953540fdad32fa9",
+      "sha256": "51f75b3745d3a6b208560ea05b29aa4c5ff7a5d039c04959dcd1891f505d1cbd",
+      "blob": "734f9f85cbe3692a1651be5ac983a19c924afbd6"
+    }
+  },
+  "presentation": {
+    "file": "ECG_final.pptx",
+    "sha256": "e1bbb94772ce0e1e42c453544f0a0741f69d82a37533dada3c88cdf9ed7961e7",
+    "slides": [
+      4,
+      5,
+      8,
+      9,
+      11
+    ]
+  },
+  "scope": "existing aggregate results only; no new training, inference or patient records",
+  "diagnostic_aggregation": "arithmetic mean of three linear-probe seed AUROCs; CI applies to the difference of seed-mean probabilities",
+  "diagnostic_bootstrap_unit": {
+    "PTB-XL": "patient",
+    "CPSC2018": "record",
+    "CSN": "record"
+  },
+  "detection_notes": "MIMIC source cohort has 20000 records; valid HR denominators differ by detector. Double HR means detected/reference in [1.7,2.3]. CSN truncation means token count exceeds256, not necessarily complete loss of a lead. Machine HR is not manual beat annotation.",
+  "clinical_notes": "49 official automatic concepts; five layers, five SAE widths, three SAE seeds; bootstrap across test patients, 2000 draws. AUC is clinical accessibility, not diagnostic AUROC.",
+  "eight_axis_results": "implementation present, no completed performance result published in jung3"
+}

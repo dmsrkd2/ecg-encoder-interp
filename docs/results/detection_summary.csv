@@ -1,0 +1,7 @@
+metric,dataset,variant,value,numerator,denominator
+heart_rate_mae_bpm,MIMIC-IV-ECG,A0,14.1444,,19901
+heart_rate_mae_bpm,MIMIC-IV-ECG,v2,1.4517,,19954
+double_heart_rate_percent,MIMIC-IV-ECG,A0,9.436711723028994,1878,19901
+double_heart_rate_percent,MIMIC-IV-ECG,v2,0.060138318131702916,12,19954
+truncated_records_percent,CSN,A0,21.223833926865282,4887,23026
+truncated_records_percent,CSN,v2,9.65864674715539,2224,23026

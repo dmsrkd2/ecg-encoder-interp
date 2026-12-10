@@ -87,5 +87,15 @@ id_ed25519*
 *_prediction.csv
 predictions.csv
 
-# Reviewed aggregate tables and figures live in reports/artifacts/.
+# Reviewed submission aggregates and figures live in docs/results/ and docs/assets/.
 # outputs/ remains excluded; do not force-add raw output files.
+
+# The full presentation contains student IDs; publish approved extracted assets only.
+/ECG_final.pptx
+# Downloaded dataset split rows stay local, including historical source locations.
+**/icbeb_train.csv
+**/icbeb_val.csv
+**/icbeb_test.csv
+**/chapman_train.csv
+**/chapman_val.csv
+**/chapman_test.csv
