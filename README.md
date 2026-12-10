@@ -107,7 +107,7 @@ docs/results/                       작은 집계 CSV와 출처
 
 ## 개발 이력
 
-세 개발 흐름의 **원래 커밋을 유지해 병합**했습니다. 제출용 정리에서 과거 탐색 실험과 대량 로그를 최신 파일 목록에서 제외했으며, 개발 과정은 Git 이력에 남아 있습니다. 외부 HeartLang 원본의 더 오래된 커밋도 포함하므로 저장소 최초 커밋 날짜가 본 프로젝트 시작일을 뜻하지는 않습니다.
+박동 분할 개선, 임상 해석 가능성 평가, 후속 8축 모델의 개발 과정을 커밋 이력에서 확인할 수 있습니다.
 
 - [박동 분할 v2 구현](https://github.com/dmsrkd2/ecg-tokenizer/commit/1b1daa0)
 - [30에폭 진단 성능 비교](https://github.com/dmsrkd2/ecg-tokenizer/commit/8046a2f)

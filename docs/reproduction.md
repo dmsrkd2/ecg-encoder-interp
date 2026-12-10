@@ -52,4 +52,4 @@ python experiments/heartlang-matched-three/reference/verify.py
 
 ## 공개 범위
 
-데이터와 결과별 출력은 `.gitignore`로 제외한다. 기존 실험·개발 이력은 별도 브랜치와 커밋에 보존했다. 이 저장소가 공개되면 과거 이력과 다른 브랜치도 보일 수 있으므로, 최신 파일에서 제거하는 것과 이력에서 완전히 지우는 것을 구분한다.
+데이터와 결과별 출력은 `.gitignore`로 제외한다.
