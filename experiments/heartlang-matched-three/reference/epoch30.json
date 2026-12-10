@@ -1,0 +1,23 @@
+{
+  "LICENCE": "532ab25a63a110e85bfc47ba7c57712696d75ca2",
+  "backbone_vqhbr.py": "48dc9abc0b39a7324faac731a4664dbbf23134ce",
+  "configs/a0prime.yaml": "161d1e02c80f63b69f7c3ad88a37135ba1576e2a",
+  "engine_for_finetuning.py": "a72210ca024594e576a3cdf895218faa809c5a67",
+  "engine_for_pretraining.py": "32544a4707e0fdac0ca660b9e0c01a8a517295c9",
+  "engine_for_vqhbr.py": "0451137301b20e0467be3b97eec5438b8040b339",
+  "modeling_finetune.py": "341d3088d10dcf72b0b908559e7be3eb786523f7",
+  "modeling_pretrain.py": "24a92f1a22a863e67be103453085e816a41110b6",
+  "modeling_vqhbr.py": "162023ceb10e50b9bacb6e91a0790c7589c635db",
+  "requirements.txt": "f523dd29c73f8f79ec31e8f96226303384326915",
+  "run_class_finetuning.py": "f0f1d9565c52cbfe1bd7cb0512ace29292e8b113",
+  "run_heartlang_pretraining.py": "81b0dfdcc1cb03d5ef18372c1076c912ddbbc4bc",
+  "run_vqhbr_training.py": "e54dce60bdcffcb4c3cf9f8d17bd48a470968865",
+  "scripts/a0prime/aggregate.py": "54816262ddbc566ea62fd1fa65f99a14336d22c8",
+  "scripts/a0prime/experiment.py": "8ad350f94d0e6586c50559679ba06856895b3007",
+  "scripts/a0prime/phase2_provenance.py": "85b0dd56ba8284b5fbe7aefd3ab5374a9ec4f266",
+  "utils/QRSDataset.py": "0c044193e6ee20aa4b0cdc7bb608c751d7fb1907",
+  "utils/norm_ema_quantizer.py": "9b1bfc71c56c6efdc8d1ae92c5aeb7c9d9971e25",
+  "utils/optim_factory.py": "5ec59084548215d983b9385767b5a71c19c457f7",
+  "utils/phase2_training.py": "d23a6a9845f83b98620462f5a70086b352252703",
+  "utils/utils.py": "fa1cd012658344f58ae5390f56bc67629a8776fe"
+}

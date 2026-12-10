@@ -1,0 +1,17 @@
+# Applies only to A0prime. ms parameters are rounded to samples at the tokenizer rate.
+baseline_mode: beat_median_pr
+max_invalid_fraction: 0.20
+eps: 0.000001
+saturation_fraction: 0.10
+normalization_percentile: 95.0
+onset_lookback_ms: 120
+onset_peak_fraction: 0.10
+pr_start_ms: 60
+pr_end_ms: 10
+min_pr_samples: 3
+fallback_ms: 40
+
+# Detector-only retry after a gap larger than XQRS's default maximum RR.
+v2:
+  recovery_gap_s: 2.4
+  recovery_cap_percentile: 99.0

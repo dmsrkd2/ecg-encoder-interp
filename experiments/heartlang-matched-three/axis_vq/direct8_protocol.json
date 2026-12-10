@@ -1,0 +1,12 @@
+{
+  "objective": "direct_measured_shared8",
+  "input": "Original A0 cached 256 x 96 lead-major zero-padded patches with original lead/time embeddings.",
+  "shared_axes": ["rr_interval", "p_axis", "qrs_axis", "t_axis", "p_duration", "pr_segment", "qrs_duration", "jt_interval"],
+  "include_rel": false,
+  "targets": "Measure each beat on the complete prepared 100 Hz MIMIC waveform using the fixed rules in mimic_concepts.extract and the A0 lead-I XQRS indices. Broadcast its eight continuous coordinates to the real lead patches for that beat.",
+  "dataset": "Reuse the 124998-record MIMIC train backbone manifest from the original-input fixed-eight experiment. Keep fit-only scalers from its 16000-record MIMIC fit manifest. No teacher weights or predictions are used.",
+  "masking": "Original HeartLang random mask on 50% of patch positions following the original token embedding. Other leads of the same beat may remain visible.",
+  "loss": "Per-axis mean over masked real patches with finite observable targets; mean over axes with observations in the effective batch. Time intervals use training-scaled squared error; angles use squared chord distance.",
+  "pretraining": {"epochs": 30, "effective_batch": 512, "optimizer": "AdamW", "lr": 0.0005, "minimum_lr": 0.00001, "warmup_epochs": 5, "schedule": "first 30 epochs of the original 200-epoch schedule", "grad_clip": 3, "seed": 0},
+  "evaluation": "Use the frozen final backbone for the existing original-A0 PTB-XL linear probe protocol on 4 tasks, 1/10/100 percent, seeds 0/1/2."
+}

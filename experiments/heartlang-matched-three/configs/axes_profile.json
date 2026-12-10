@@ -1,0 +1,88 @@
+{
+  "profile": "A0_shared8_without_rel",
+  "shared_axes": [
+    "rr_interval",
+    "p_axis",
+    "qrs_axis",
+    "t_axis",
+    "p_duration",
+    "pr_segment",
+    "qrs_duration",
+    "jt_interval"
+  ],
+  "include_rel": false,
+  "protocol_sha256": "031efd574cae0f0fdc7c4c801a7ecf3b60ad16dd9f16bd6292fb7446893e245a",
+  "scaling": {
+    "shared": {
+      "rr_interval": {
+        "center": 730.0,
+        "scale": 310.0,
+        "iqr": 310.0,
+        "n": 220471,
+        "patients": 13737,
+        "nondegenerate": true
+      },
+      "p_axis": {
+        "center": 53.40028381347656,
+        "scale": 180.0,
+        "iqr": 46.14371681213379,
+        "n": 104690,
+        "patients": 12440,
+        "nondegenerate": true
+      },
+      "qrs_axis": {
+        "center": 19.835390090942383,
+        "scale": 180.0,
+        "iqr": 64.15602588653564,
+        "n": 166234,
+        "patients": 13546,
+        "nondegenerate": true
+      },
+      "t_axis": {
+        "center": 34.82331848144531,
+        "scale": 180.0,
+        "iqr": 54.75364685058594,
+        "n": 150637,
+        "patients": 13262,
+        "nondegenerate": true
+      },
+      "p_duration": {
+        "center": 110.0,
+        "scale": 70.0,
+        "iqr": 70.0,
+        "n": 105821,
+        "patients": 12469,
+        "nondegenerate": true
+      },
+      "pr_segment": {
+        "center": 50.0,
+        "scale": 40.0,
+        "iqr": 40.0,
+        "n": 90836,
+        "patients": 12018,
+        "nondegenerate": true
+      },
+      "qrs_duration": {
+        "center": 130.0,
+        "scale": 20.0,
+        "iqr": 20.0,
+        "n": 166784,
+        "patients": 13546,
+        "nondegenerate": true
+      },
+      "jt_interval": {
+        "center": 280.0,
+        "scale": 110.0,
+        "iqr": 110.0,
+        "n": 125789,
+        "patients": 12850,
+        "nondegenerate": true
+      }
+    }
+  },
+  "fit_records": 16000,
+  "fit_measurements_sha256": "fa4360ef014e39afb434ee04fc747f2f64b71cdce6d3937a458a91f59cf65d05",
+  "fit_manifest_sha256": "4be4f8a1cd3efa01d8b09141ec6d6a1be18bcffc1488573570dba4874af41268",
+  "objective": "direct_measured_shared8",
+  "source_fit_profile_sha256": "7022bb80d98bee9e0fc7716339335b9577119d8a302d33b9732db9a861e5f0d6"
+}

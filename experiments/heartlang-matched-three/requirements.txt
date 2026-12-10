@@ -1,0 +1,16 @@
+# Direct dependencies from the Python 3.9.25 experiment environment.
+einops==0.8.0
+h5py==3.11.0
+matplotlib==3.8.4
+numpy==1.26.4
+openpyxl==3.1.2
+pandas==1.5.3
+pyyaml==6.0.3
+scikit-learn==1.4.2
+scipy==1.13.0
+tensorboardx==2.6.2.2
+timm==0.9.16
+torch==2.3.0
+torchvision==0.18.0
+tqdm==4.65.2
+wfdb==4.1.2
