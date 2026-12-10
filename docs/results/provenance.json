@@ -35,7 +35,7 @@
   "scope": "existing aggregate results only; no new training, inference or patient records",
   "diagnostic_aggregation": "arithmetic mean of three linear-probe seed AUROCs; CI applies to the difference of seed-mean probabilities",
   "diagnostic_bootstrap_unit": {
-    "PTB-XL": "patient",
+    "PTB-XL": "record",
     "CPSC2018": "record",
     "CSN": "record"
   },
