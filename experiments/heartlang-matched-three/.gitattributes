@@ -1,0 +1,10 @@
+# Training receipts hash the working-tree bytes of the model sources and protocols.
+*.py -text
+*.json -text
+# The upstream model files retain original whitespace for hash verification.
+backbone_vqhbr.py -whitespace
+modeling_pretrain.py -whitespace
+modeling_vqhbr.py -whitespace
+utils/norm_ema_quantizer.py -whitespace
+utils/optim_factory.py -whitespace
+utils/utils.py -whitespace

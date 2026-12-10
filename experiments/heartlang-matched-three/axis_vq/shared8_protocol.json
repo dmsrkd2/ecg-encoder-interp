@@ -1,0 +1,12 @@
+{
+  "profile": "A0_shared8_without_rel",
+  "input": "Original cached HeartLang A0 lead-I XQRS, lead-major zero-padded 256 x 96 patches",
+  "shared_axes": ["rr_interval", "p_axis", "qrs_axis", "t_axis", "p_duration", "pr_segment", "qrs_duration", "jt_interval"],
+  "include_rel": false,
+  "selection": "Exploratory fixed eight after the original Rel/coverage gate stopped. Coverage is descriptive. Retain all eight regardless of coverage.",
+  "teacher_targets": "Baseline waveform measurements from MIMIC HeartLang train only. For each axis supervise finite, observable beat measurements once per beat; reconstruct original A0 input. Electrical angles are circular.",
+  "scaling": "Same patient-weighted fit-only scaling on the original fixed 16000-record fit manifest",
+  "splits": "Reuse prior MIMIC train-only, patient-disjoint teacher and backbone manifests byte for byte. Teacher 80004, backbone 124998. No PTB outcome selection.",
+  "training": {"teacher_epochs": 100, "backbone_epochs": 30, "effective_batch": 512, "seed": 0},
+  "downstream": "Freeze backbone then run original-A0 PTB-XL four-task linear probes at 1/10/100 percent with three seeds."
+}

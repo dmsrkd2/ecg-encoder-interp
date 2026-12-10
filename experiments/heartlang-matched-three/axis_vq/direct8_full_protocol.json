@@ -1,0 +1,17 @@
+{
+  "objective": "direct_measured_shared8",
+  "arm": "A0_direct8_full_train",
+  "comparison": "A0 full_A0_none checkpoint-30 masked pretraining",
+  "input": "Original A0 cached 256 x 96 lead-major zero-padded patches with the original lead and time embeddings.",
+  "shared_axes": ["rr_interval", "p_axis", "qrs_axis", "t_axis", "p_duration", "pr_segment", "qrs_duration", "jt_interval"],
+  "include_rel": false,
+  "targets": "Apply the fixed measurement rules to unmasked 100 Hz 12-lead MIMIC ECGs at original A0 lead-I XQRS beat positions. Broadcast each measured axis to all real patches of that beat. Unavailable coordinates carry no loss.",
+  "dataset": "Use the complete 720031-record full_train.csv in the same order and with the same cached input as the historical A0 masked pretraining. No patient exclusion or intersecting with a measurement-complete subset.",
+  "source_train_sha256": "7d08440b53a3559775bd8ce19a99e7f22f4ecc37c33c5e17f16992d604b96415",
+  "reference_config_sha256": "5d7ce7a4ca93d9764bfe248e0ccd849304fccc05c128a16e171cff6dd532888d",
+  "scaling": "Reuse the fixed training-only interval scales from the previous 16000-record MIMIC fit set, now within the full training population. Use circular angular error. No teacher weights or predictions.",
+  "masking": "Original HeartLang 50 percent random patch mask applied after patch embedding. Compare at a fixed training budget; the target type, output-head width and loss differ, including omission of missing targets and sentence padding in axis scoring.",
+  "loss": "Mean squared training-standardized interval error and squared chord angular error on valid masked real patches; equal mean of axes observed in an effective batch.",
+  "pretraining": {"epochs": 30, "architecture": "HeartLang-12x768", "records": 720031, "effective_batch": 512, "microbatch": 64, "gradient_accumulation_steps": 8, "world_size": 1, "seed": 0, "warmup_epochs": 5, "cosine_epochs": 200, "peak_lr": 0.0005, "minimum_lr": 0.00001, "steps_per_epoch": 1406, "total_scheduled_steps": 42180},
+  "evaluation": "Original A0 input downstream. Use frozen checkpoint at epoch 30, original splits, 1/10/100 percent and seeds 0/1/2 for the same PTB-XL tasks."
+}

@@ -1,0 +1,3 @@
+# Preserve the source blobs from the historical checkouts, including line endings.
+a0prime_v2/** -text -whitespace
+epoch30/** -text -whitespace

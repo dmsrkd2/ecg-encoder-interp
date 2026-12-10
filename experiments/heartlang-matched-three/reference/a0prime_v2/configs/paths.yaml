@@ -1,0 +1,23 @@
+# Relative paths resolve from this file. Leave unavailable sources blank.
+prepared_root: /path/to/workspace/heartlang-reproduction/phase1b-prepared
+cache_root: ../datasets/ecg_datasets
+phase2_root: /path/to/workspace/heartlang-reproduction/phase2
+mimic_a0_cache: /path/to/workspace/heartlang-reproduction/data/MIMIC-IV_QRS
+
+# The two MERL make_* scripts write {split}_{invalid,saturation}_fractions.npy
+# before padding/scaling/resampling. Use --quality-only --workers 4 to add them to
+# existing original splits. Unreadable rows are marked NaN and logged by index.
+CPSC2018:
+  root: /path/to/workspace/CPSC2018/original  # Original CPSC2018 MAT files (Axxxx.mat), including nested TrainingSet dirs
+CSN:
+  root: /path/to/workspace/CSN  # PhysioNet release containing WFDBRecords/
+PTB-XL:
+  root: /path/to/workspace/PTB-XL  # PTB-XL release containing ptbxl_database.csv and records100/
+  features: /path/to/workspace/PTB-XL-plus/features/12sl_features.csv  # Optional PTB-XL+ features/12sl_features.csv
+  scaler: /path/to/workspace/heartlang-reproduction/phase1b-prepared/PTBXL/all/standard_scaler.pkl  # Optional trusted upstream PTBXL/all/standard_scaler.pkl
+  scaler_scratch: /path/to/workspace/heartlang-reproduction  # On-disk fallback if the all-task scaler is absent
+MIMIC-IV-ECG:
+  root: /path/to/workspace/mimic-iv-ecg-1.0.zip  # Or extracted directory containing record_list.csv
+  measurements:  # Optional override; auto-read machine_measurements.csv from root
+LUDB:
+  root: /path/to/workspace/LUDB

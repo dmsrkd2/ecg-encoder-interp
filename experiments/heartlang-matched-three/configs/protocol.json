@@ -1,0 +1,55 @@
+{
+  "records": 720031,
+  "patients": 155319,
+  "stages_use_same_records": true,
+  "official_manifest": "continuous-a0/axes8-direct-full-v1/full_train.csv",
+  "official_manifest_sha256": "7d08440b53a3559775bd8ce19a99e7f22f4ecc37c33c5e17f16992d604b96415",
+  "axis_manifest": "continuous-a0/axes8-direct-full-v1/backbone.csv",
+  "axis_manifest_sha256": "5594be9ace2fa06eda0308a54f656b1d53e482d7cec32f3ee23ee6c21fdb5ff5",
+  "ordered_study_ids_sha256": "f879bc9d23a5ccf0be5c01a61d2f5b789ef20074d6eab0c403db94b104da1ce6",
+  "seed": 0,
+  "effective_batch": 512,
+  "steps_per_epoch": 1406,
+  "teacher_epochs": 100,
+  "backbone_epochs": 30,
+  "masked_backbone_schedule_epochs": 200,
+  "arms": {
+    "vq_v2": {
+      "tokenizer": "A0prime_v2",
+      "teacher": "8192-code VQ-HBR; continuous v2 words; ownership-weighted reconstruction",
+      "backbone": "predict masked VQ code; own-masked words"
+    },
+    "axes_a0": {
+      "tokenizer": "A0",
+      "teacher": "waveform reconstruction plus 8 measured continuous axes at A0 beats",
+      "backbone": "predict frozen teacher axes on masked original A0 patches"
+    },
+    "axes_v2": {
+      "tokenizer": "A0prime_v2",
+      "teacher": "owned waveform reconstruction plus 8 measured continuous axes at v2 beats",
+      "backbone": "predict frozen teacher axes on own-masked input"
+    }
+  },
+  "evaluation": {
+    "tasks": [
+      "ptb_super",
+      "ptb_sub",
+      "ptb_form",
+      "ptb_rhythm",
+      "cpsc2018",
+      "csn"
+    ],
+    "label_percentages": [
+      100,
+      10,
+      1
+    ],
+    "seeds": [
+      0,
+      1,
+      2
+    ],
+    "primary_label_percent": 100,
+    "metric": "macro-AUROC of seed-mean probabilities with matched records and retained labels; patient bootstrap on PTB-XL"
+  }
+}
