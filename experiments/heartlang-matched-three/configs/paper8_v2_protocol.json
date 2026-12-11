@@ -1,0 +1,51 @@
+{
+  "name": "paper8-v2-val80004-train720031-100e30e-v1",
+  "arm": "axes_v2",
+  "tokenizer_variant": "A0prime_v2",
+  "input_mask": "own",
+  "include_rel": false,
+  "shared_axes": [
+    "rr_interval",
+    "p_axis",
+    "qrs_axis",
+    "t_axis",
+    "p_duration",
+    "pr_segment",
+    "qrs_duration",
+    "jt_interval"
+  ],
+  "reference": "HeartLang ICLR 2025 section 4.1 and Appendix A.2",
+  "stages_use_same_records": false,
+  "stages": {
+    "teacher": {
+      "split": "val",
+      "records": 80004,
+      "epochs": 100,
+      "optimizer_updates_per_epoch": 156,
+      "scheduled_updates": 15600,
+      "official_manifest": "phase2/manifests/mimic/full_val.csv",
+      "official_manifest_sha256": "ef1d2a4f583c9abde1a7f7131998bd611659ab91d09d7d2a49de71ca98ee7aa9",
+      "lr_schedule_epochs": 100,
+      "warmup_epochs": 10
+    },
+    "backbone": {
+      "split": "train",
+      "records": 720031,
+      "epochs": 30,
+      "optimizer_updates_per_epoch": 1406,
+      "scheduled_updates": 42180,
+      "official_manifest": "phase2/manifests/mimic/full_train.csv",
+      "official_manifest_sha256": "7d08440b53a3559775bd8ce19a99e7f22f4ecc37c33c5e17f16992d604b96415",
+      "lr_schedule_epochs": 200,
+      "warmup_epochs": 5
+    }
+  },
+  "coordinate_scaling_source": "teacher_split_only",
+  "seed": 0,
+  "effective_batch": 512,
+  "microbatch": 32,
+  "teacher_objective": "A0prime_v2 ownership-weighted patch reconstruction and eight waveform measures at v2 peaks",
+  "backbone_objective": "50% masked ownership-windowed v2 inputs predicting frozen teacher axes",
+  "parent_comparison": "matched-three-720031-v1",
+  "shared_axis_profile_from": "data/axes_profile.json"
+}

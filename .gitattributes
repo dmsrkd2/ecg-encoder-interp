@@ -1,2 +1,3 @@
 # Preserve reviewed historical artifacts byte-for-byte, including original CSV EOLs.
 reports/artifacts/** -text -whitespace
+docs/results/paper8_comparison.csv -text -whitespace

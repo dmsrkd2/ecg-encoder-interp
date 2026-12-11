@@ -32,8 +32,8 @@
       11
     ]
   },
-  "scope": "existing aggregate results only; no new training, inference or patient records",
-  "diagnostic_aggregation": "arithmetic mean of three linear-probe seed AUROCs; CI applies to the difference of seed-mean probabilities",
+  "scope": "Published aggregates of beat detection, diagnostic performance, clinical accessibility and the completed four-arm comparison.",
+  "diagnostic_aggregation": "Historical diagnostic_performance.csv uses the arithmetic mean of three linear-probe seed AUROCs. Its CI applies to the difference between models after averaging their predicted probabilities across seeds.",
   "diagnostic_bootstrap_unit": {
     "PTB-XL": "record",
     "CPSC2018": "record",
@@ -41,5 +41,15 @@
   },
   "detection_notes": "MIMIC source cohort has 20000 records; valid HR denominators differ by detector. Double HR means detected/reference in [1.7,2.3]. CSN truncation means token count exceeds256, not necessarily complete loss of a lead. Machine HR is not manual beat annotation.",
   "clinical_notes": "49 official automatic concepts; five layers, five SAE widths, three SAE seeds; bootstrap across test patients, 2000 draws. AUC is clinical accessibility, not diagnostic AUROC.",
-  "eight_axis_results": "implementation present, no completed performance result published in jung3"
+  "eight_axis_results": {
+    "aggregate": "docs/results/paper8_comparison.csv",
+    "sha256": "6c479a3d02103dc482199e474ac140c550ec962386ed8b5bcb520cfcf5d8d116",
+    "source_aggregate": "paper8-evaluation-seed0-v1/comparison.csv",
+    "protocol_and_code": "experiments/heartlang-matched-three/README.md",
+    "scoring_code": "experiments/heartlang-matched-three/axis_vq/paper8_eval_compare.py",
+    "methods": "docs/methods.md",
+    "completed": "2026-12-11",
+    "design": "A0 or A0prime_v2 input crossed with a VQ or eight-axis target. MIMIC validation teacher: 80004 records, 100 epochs. MIMIC training backbone: 720031 records, epoch 30 of a 200-epoch learning-rate schedule.",
+    "diagnostic_aggregation": "Frozen-backbone linear classifier, seed 0 only. Six tasks at 100%, 10% and 1% training labels. Primary macro-AUROC averages classes with at least 10 test positives and one negative. All-label macro-AUROC requires every class AUROC to be defined."
+  }
 }

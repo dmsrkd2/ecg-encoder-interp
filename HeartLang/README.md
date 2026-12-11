@@ -19,6 +19,6 @@ python scripts/a0prime/experiment.py --help
 python scripts/a0prime/prepare_downstream_npy.py --help
 ```
 
-이 명령은 사용법만 보여준다. 실제 실행에는 `configs/paths.yaml`의 로컬 경로, 원자료·원 분할·캐시가 필요하다. 교사 100에폭, 백본 200에폭 일정 중 30에폭 체크포인트, 분류기 3초기값의 비교 결과는 [프로젝트 README](../README.md)에 있다.
+실제 실행에는 `configs/paths.yaml`의 로컬 경로, 원자료·원 분할·캐시가 필요하다. 위 코드로 학습한 A0·A0′v2의 교사는 100에포크, 백본은 200에포크 학습률 일정에서 30에포크 체크포인트를 사용했다. 두 모델의 기존 세 시드 결과는 [평가 방법](../docs/methods.md)에, 시드 0을 사용한 두 기준 모델과 두 8축 모델의 비교는 [8축 실험 안내](../experiments/heartlang-matched-three/README.md)에 있다.
 
 `tests/`에는 합성 신호와 수치 규칙 검증, 원 데이터가 있을 때만 실행하는 검증이 함께 있다. 원 데이터 전체를 공개하거나 자동으로 내려받지 않는다. 외부 원본의 MIT 라이선스는 [LICENCE](LICENCE)에 유지한다.
