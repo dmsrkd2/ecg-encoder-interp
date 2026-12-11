@@ -144,10 +144,10 @@ docs/results/                       작은 집계 CSV와 출처
 
 박동 분할 개선, 임상 해석 가능성 평가, 후속 8축 모델의 개발 과정을 커밋 이력에서 확인할 수 있습니다.
 
-- [개선 분할 구현](https://github.com/dmsrkd2/ecg-encoder-interp/commit/b0cc067)
-- [30에폭 진단 성능 비교](https://github.com/dmsrkd2/ecg-encoder-interp/commit/0c58a5d)
-- [공식 InterpBench 평가와 분석](https://github.com/dmsrkd2/ecg-encoder-interp/commit/c17b386)
-- [후속 8축 비교 구현](https://github.com/dmsrkd2/ecg-encoder-interp/commit/7f6b2d9)
+- [개선 분할 구현](https://github.com/dmsrkd2/ecg-encoder-interp/commit/bbd6385)
+- [임상 해석 가능성 평가 파이프라인](https://github.com/dmsrkd2/ecg-encoder-interp/commit/14b9c3d)
+- [공개 모델(ST-MEM) 평가 재현](https://github.com/dmsrkd2/ecg-encoder-interp/commit/b96aa8f)
+- [네 모델 비교 구현](https://github.com/dmsrkd2/ecg-encoder-interp/commit/869928d)
 - [전체 커밋 이력](https://github.com/dmsrkd2/ecg-encoder-interp/commits/main/)
 
 ## 데이터와 출처
