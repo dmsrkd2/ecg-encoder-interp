@@ -44,7 +44,11 @@ ECG를 Transformer에 넣기 전에 <strong>어떻게 박동으로 나누고 토
 
 ![기존 A0와 개선 v2의 심박수 오차, 이중 심박수 검출 비율, 256토큰 초과 비율 비교](docs/assets/detection-improvement.svg)
 
-MIMIC-IV-ECG 2만 기록 코호트에서 심박수 오차는 <strong>14.14 → 1.45 bpm</strong>, 심박수를 약 두 배로 검출한 비율은 <strong>9.44 → 0.06%</strong>였습니다. CSN에서 256토큰을 초과한 기록은 <strong>21.22 → 9.66%</strong>로 줄었습니다.
+<!-- BEGIN generated: detection -->
+
+MIMIC-IV-ECG 2만 기록 코호트에서 심박수 오차는 **14.14 → 1.45 bpm**, 심박수를 약 두 배로 검출한 비율은 **9.44 → 0.06%**였습니다. CSN에서 256토큰을 초과한 기록은 **21.22 → 9.66%**였습니다.
+
+<!-- END generated: detection -->
 
 <details>
 <summary>PTB-XL 파형에서 검출 위치 비교하기</summary>
@@ -77,6 +81,8 @@ A0′ v2 8축은 라벨 100%와 10%에서 각각 여섯 과제 모두 가장 높
 
 이전 보고서는 같은 30에포크 VQ 백본 두 개를 분류기 시드 0·1·2로 평가했습니다. 아래 표는 시드별 시험 macro-AUROC의 산술평균입니다.
 
+<!-- BEGIN generated: diagnostic -->
+
 | 평가 과제 | 라벨 100% · 기존 A0 | 라벨 100% · 개선 v2 | 라벨 1% · 기존 A0 | 라벨 1% · 개선 v2 |
 |---|---:|---:|---:|---:|
 | PTB-XL · 진단 대분류 | 0.875 | 0.887 | 0.767 | 0.799 |
@@ -86,7 +92,9 @@ A0′ v2 8축은 라벨 100%와 10%에서 각각 여섯 과제 모두 가장 높
 | CPSC2018 | 0.774 | 0.902 | 0.594 | 0.710 |
 | CSN | 0.890 | 0.908 | 0.716 | 0.704 |
 
-라벨 100%에서는 <strong>6개 과제 모두 AUROC가 높아졌으며, 4개 과제에서 차이의 95% 신뢰구간 하한이 0보다 컸습니다.</strong> 라벨 1%에서는 CSN을 제외한 5개 과제에서 높아졌습니다. [평가 방법](docs/methods.md) · [과제별 차이와 95% 신뢰구간](docs/results/diagnostic_performance.csv)
+라벨 100%에서 v2의 평균 AUROC가 더 높은 과제는 6/6개였고, 차이의 95% 신뢰구간 하한이 0보다 큰 과제는 4/6개였습니다. 라벨 1%에서는 5/6개 과제에서 평균 AUROC가 더 높았습니다. [평가 방법](docs/methods.md) · [과제별 차이와 95% 신뢰구간](docs/results/diagnostic_performance.csv)
+
+<!-- END generated: diagnostic -->
 
 </details>
 
@@ -94,7 +102,11 @@ A0′ v2 8축은 라벨 100%와 10%에서 각각 여섯 과제 모두 가장 높
 
 ![기존·개선 분할에서 무작위 가중치와 사전학습 모델의 임상 접근성 상관 AUC 비교 및 환자 신뢰구간](docs/assets/clinical-accessibility.svg)
 
-개선된 분할은 무작위 가중치에서도 상관 AUC가 <strong>0.302 → 0.385</strong>로 높았습니다. 개선 분할의 사전학습 전후 값은 <strong>0.385 → 0.383</strong>으로 차이를 확인하지 못했습니다. 입력 설계 자체가 임상 정보의 접근성에 영향을 줄 수 있음을 보여줍니다.
+<!-- BEGIN generated: clinical -->
+
+무작위 가중치에서 측정한 상관 AUC는 A0 **0.302**, v2 **0.385**였습니다. 사전학습한 v2의 상관 AUC는 **0.383**입니다. 사전학습 후 값에서 무작위 가중치의 값을 뺀 차이의 95% 신뢰구간은 **[-0.0056, 0.0015]**였습니다. 이 구간은 0을 포함해 사전학습 전후의 차이를 확인하기 어려웠습니다.
+
+<!-- END generated: clinical -->
 
 상관 AUC는 임상 측정값이 모델 특징 하나에서 <strong>얼마나 잘 판독되는지</strong>를 나타냅니다. ECG-InterpBench의 49개 임상 측정값으로 평가했습니다. [평가 방법](docs/methods.md) · [모델별 결과와 95% 신뢰구간](docs/results/clinical_accessibility.csv)
 
@@ -112,10 +124,11 @@ A0′ v2 8축은 라벨 100%와 10%에서 각각 여섯 과제 모두 가장 높
 
 ```bash
 python -m pip install -r requirements.txt
+python scripts/reproduce_readme.py --check
 python scripts/render_demo.py
 ```
 
-명령을 실행하면 `docs/results/`의 집계 CSV로 두 결과 그림을 `docs/assets/`에 생성합니다. 전체 모델의 학습·평가 방법은 [재현 안내](docs/reproduction.md)에 정리했습니다.
+첫 번째 Python 스크립트는 보관한 실험 집계에서 기존 README의 세 결과와 CSV를 다시 계산해 대조합니다. 두 번째는 집계 CSV로 결과 그림 두 장을 생성합니다. 로컬 실험 출력으로 검증하는 명령과 전체 학습·평가 방법은 [재현 안내](docs/reproduction.md)에 있습니다.
 
 ```text
 HeartLang/                            박동 분할·학습·임상 평가 구현

@@ -46,7 +46,8 @@ def detection(folder):
         ax.xaxis.grid(True,color='#EAF0ED',zorder=0);ax.spines['left'].set_visible(False);ax.tick_params(axis='y',length=0)
         for y,v in zip([1,0],values):ax.text(v+max(values)*.045,y,f'{v:.2f} {unit}',va='center',fontsize=11,fontweight='bold')
     fig.subplots_adjust(left=.085,right=.99,bottom=.22,top=.73,wspace=.62)
-    fig.text(.02,.035,'Descriptive cohort results. HR-valid denominators: A0 n=19,901; v2 n=19,954. Machine HR is the reference.',fontsize=8,color='#62736C')
+    valid={r['variant']:int(r['denominator']) for r in source if r['metric']=='heart_rate_mae_bpm'}
+    fig.text(.02,.035,f"Descriptive cohort results. HR-valid denominators: A0 n={valid['A0']:,}; v2 n={valid['v2']:,}. Machine HR is the reference.",fontsize=8,color='#62736C')
     save(fig,folder,'detection-improvement.svg')
 
 

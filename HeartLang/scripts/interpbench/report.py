@@ -3,15 +3,22 @@ import argparse
 import csv
 import itertools
 import json
+import os
 from pathlib import Path
 import sys
 import time
+from urllib.parse import quote
 
 import numpy as np
 
 from common import DEFAULT_ROOT, PROJECT, identity, sha256, write_json
 from grid import read_csv, write_csv
 from policy import active_manifest, revised
+
+
+def report_image(root, filename):
+    path = root / "report" / filename
+    return quote(os.path.relpath(path, PROJECT / "HeartLang/reports"))
 
 
 def table(rows, fields):
@@ -135,7 +142,7 @@ def make_report(root):
         from report_amended import main
         return main(root)
     artifacts = PROJECT / "HeartLang/reports/interpbench"
-    artifacts.mkdir(exist_ok=True)
+    artifacts.mkdir(parents=True, exist_ok=True)
     manifest, cells = collect(root)
     if cells:
         write_csv(artifacts / "sae_cells.csv", cells)
@@ -334,7 +341,7 @@ def make_report(root):
         figure.tight_layout()
         figure.savefig(output / "fidelity.png", dpi=180)
         plt.close(figure)
-        sections.insert(sections.index("### 환자 단위 차이와 개념 그룹"), "![층·폭별 시드 평균 충실도](../../outputs/heartlang-interpbench/report/fidelity.png)")
+        sections.insert(sections.index("### 환자 단위 차이와 개념 그룹"), f"![층·폭별 시드 평균 충실도]({report_image(root, 'fidelity.png')})")
     destination = PROJECT / "HeartLang/reports/interpbench_a0_vs_v2.md"
     destination.write_text("\n\n".join(sections)+"\n")
     write_json(run_root / "complete.json", {"config_sha256": sha256(run_root / "config.json"), "report_sha256": sha256(destination),

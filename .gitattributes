@@ -1,3 +1,4 @@
 # Preserve reviewed historical artifacts byte-for-byte, including original CSV EOLs.
+/README.md text eol=lf
 reports/artifacts/** -text -whitespace
-docs/results/paper8_comparison.csv -text -whitespace
+docs/results/*.csv -text -whitespace

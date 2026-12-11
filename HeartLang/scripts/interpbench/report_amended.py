@@ -11,11 +11,11 @@ from policy import active_manifest, amendment
 
 
 def main(root):
-    from report import collect, table
+    from report import collect, report_image, table
     entry = amendment(root)
     manifest, cells = collect(root)
     artifact = PROJECT / "HeartLang/reports/interpbench"
-    artifact.mkdir(exist_ok=True)
+    artifact.mkdir(parents=True, exist_ok=True)
     write_csv(artifact / "sae_cells.csv", cells)
     surface = []
     for model in entry["models"]:
@@ -107,7 +107,7 @@ def main(root):
         table(surface, ["model", "layer", "E", "seeds", "val_R2", "val_dead", "val_L0", "fidelity_pass_fraction", "test_abs_r", "coverage"]),
         "공식 audit_multiscale_sae.py의 모델 통과 비율은 세 시드의 R²와 dead를 먼저 평균한 뒤 층·폭 25개 그룹에 결합 기준을 적용한다. 모델 표의 fidelity_pass_fraction은 이 정의를 따른다. 추가로 개별 시드 75셀의 통과 비율도 per_seed_cell_pass_fraction으로 구분해 남긴다. 층·폭 표의 비율은 해당 세 개별 시드의 통과 비율이다. 어느 정의도 셀 제외에 사용하지 않는다.",
         table(fidelity, ["model", "cells", "layer_scale_groups", "fidelity_pass_fraction", "per_seed_cell_pass_fraction", "R2_below_090_fraction", "mean_dead_fraction", "mean_L0"]),
-        "![모든 셀의 재구성·dead·충실도 통과 비율](../../outputs/heartlang-interpbench/report/all_cells_fidelity.png)",
+        f"![모든 셀의 재구성·dead·충실도 통과 비율]({report_image(root, 'all_cells_fidelity.png')})",
         "## 모든 셀의 환자 bootstrap과 다섯 폭 AUC",
         "환자 2,862명에서 2,000회, 공통 seed 20260714로 재표집한다. BatchTopK는 고정 원 test 배치 256에서 한 번 계산하고 환자별 충분통계에 가중치를 적용한다. 모든 셀에서 환자 집합·군집 크기·재표집 설계 해시가 같아야 한다. R²의 SST 기준 평균도 고정한다. 세 SAE 시드는 매 재표집 안에서 평균하며 재표집하지 않는다.",
         "공식 log_auc 함수로 log(E)의 다섯 점 사다리꼴 면적을 log32−log1로 나누고 같은 다섯 층과 세 시드를 평균한다. 모델별 최적 폭 선택은 하지 않는다. 네 모델의 동일 환자 AUC를 빼서 비교하고, 학습 v2−A0와 무작위 v2−A0 및 두 차이의 차이를 보고한다. 95% CI가 0을 포함하면 차이를 확인하지 못했다고 쓴다.",
@@ -159,7 +159,7 @@ def main(root):
     make_plots(root, surface)
     if (root / "report/clinical_accessibility_auc.png").exists():
         position = sections.index("## 공식 시드 재현성")
-        sections.insert(position, "![층·개념 그룹별 다섯 폭 접근성 AUC 차이와 95% 환자 CI](../../outputs/heartlang-interpbench/report/clinical_accessibility_auc.png)")
+        sections.insert(position, f"![층·개념 그룹별 다섯 폭 접근성 AUC 차이와 95% 환자 CI]({report_image(root, 'clinical_accessibility_auc.png')})")
     destination = PROJECT / "HeartLang/reports/interpbench_a0_vs_v2.md"
     destination.write_text("\n\n".join(sections)+"\n")
     receipt = root / "report/runs" / str(time.time_ns())

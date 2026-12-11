@@ -4,6 +4,7 @@ import itertools
 import json
 from pathlib import Path
 import sys
+from tempfile import TemporaryDirectory
 
 import numpy as np
 
@@ -23,13 +24,12 @@ def official_functions(root):
         sys.path[:] = previous
 
 
-def main(root):
+def summarize(root, output):
     interval, log_auc, paired_p_value, bh_adjust = official_functions(root)
     entry = amendment(root)
     rows = read_csv(active_manifest(root))
     if len(rows) != 300:
         raise ValueError("The complete 300-cell grid is required")
-    output = root / "results/all_cells_summary"
     registry = {row["concept_id"]: row["family"] for row in read_csv(root / "interpbench/configs/concepts.csv") if row["main"] == "yes"}
     cache, signatures, fidelity = {}, set(), []
     input_paths = [root / "preregistration.json", active_manifest(root)]
@@ -163,10 +163,25 @@ def main(root):
     np.savez_compressed(output / "profile_distributions.npz", **saved_profiles)
     write_json(output / "complete.json", {**identity(), "config_sha256": sha256(config), "cells": len(cache), "fidelity_excluded_cells": 0,
                "output_sha256": {path.name: sha256(path) for path in output.iterdir() if path.is_file() and path.name != "complete.json"}})
+
+
+def main(root, output=None):
+    if output is None:
+        summarize(root, root / "results/all_cells_summary")
+    else:
+        if output.is_symlink() or (output.exists() and (not output.is_dir() or any(output.iterdir()))):
+            raise FileExistsError(f"Summary destination must be new or empty: {output}")
+        output.parent.mkdir(parents=True, exist_ok=True)
+        with TemporaryDirectory(dir=output.parent, prefix=".interpbench-") as staging:
+            summary = Path(staging) / "summary"
+            summarize(root, summary)
+            summary.replace(output)
     print("300셀 전부의 공통 다섯 폭 AUC·환자 신뢰구간·모델 간 차이·개념 그룹·dense 비교 집계 완료", flush=True)
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--root", type=Path, default=DEFAULT_ROOT)
-    main(parser.parse_args().root.resolve())
+    parser.add_argument("--output-dir", type=Path, help="Publish the completed summary in a new or empty directory.")
+    args = parser.parse_args()
+    main(args.root.resolve(), args.output_dir)
