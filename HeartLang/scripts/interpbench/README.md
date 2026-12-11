@@ -1,6 +1,6 @@
 # ECG-InterpBench 임상 접근성 평가
 
-사전학습된 VQ 백본 A0·A0′ v2와 같은 구조의 무작위 백본 두 개에서 PTB-XL의 자동 임상 측정값 49개를 얼마나 잘 읽을 수 있는지 평가했다. 두 무작위 백본은 같은 초기 가중치를 공유한다. 각 모델에서 5개 층, 5개 SAE 폭, 3개 SAE 시드를 조합한 75셀을 모두 사용했다. [평가 방법](../../../docs/methods.md) · [모델별 상관 AUC와 95% 신뢰구간](../../../docs/results/clinical_accessibility.csv)
+사전학습된 VQ 백본 두 개(기존 분할 `A0`, 개선 분할 `A0prime_v2`)와 같은 구조의 무작위 백본 두 개에서 PTB-XL의 자동 임상 측정값 49개를 얼마나 잘 읽을 수 있는지 평가했다. 두 무작위 백본은 같은 초기 가중치를 공유한다. 각 모델에서 5개 층, 5개 SAE 폭, 3개 SAE 시드를 조합한 75셀을 모두 사용했다. [평가 방법](../../../docs/methods.md) | [모델별 상관 AUC와 95% 신뢰구간](../../../docs/results/clinical_accessibility.csv)
 
 ## 공개 집계표로 그림 그리기
 
@@ -17,7 +17,7 @@ python scripts/render_demo.py
 
 | 등록 실행의 입력 | 용도 |
 |---|---|
-| `preregistration.json`과 마지막 amendment의 `manifest`가 가리키는 CSV | 네 모델의 층·폭·SAE 시드와 300개 셀의 구성. manifest의 `metrics` 경로에서 원래 검증 지표 JSON을 읽을 수 있어야 한다. |
+| `preregistration.json`과 마지막 amendment의 `manifest`가 가리키는 CSV | 네 모델의 층, 폭, SAE 시드와 300개 셀의 구성. manifest의 `metrics` 경로에서 원래 검증 지표 JSON을 읽을 수 있어야 한다. |
 | `interpbench/` | 고정된 공식 소스와 `configs/concepts.csv`의 임상 개념 정의 |
 | `results/multiscale_sae/patient_bootstrap/task_*/test_patient_bootstrap.{json,npz}` | 셀별 추정값과 같은 시험 환자를 짝지어 재추출한 2,000회 결과 |
 | `results/audit_*/stability_model_profiles.csv`, `dense/*/layer_*/summary.csv` | 시드 간 안정성과 dense 대조군 집계 |
@@ -59,9 +59,9 @@ git -C "$IB_WORK/interpbench" checkout --detach de4e19d9ee8786eadef9d6530a01d585
 
 | 단계 | 진입점과 필요한 자료 |
 |---|---|
-| 공식 데이터·실행 등록 | [manifest.py](manifest.py), [preregister.py](preregister.py), [amend.py](amend.py). 기존 실행의 등록 과정은 공식 테스트 로그와 참조 체크포인트 해시를 확인한다. |
-| 파형 전처리·층별 표현 추출 | [adapter.py](adapter.py)는 이전 실행의 파형 캐시와 완료 기록을 `outputs/heartlang-interpretability/prepared/raw/`에서 읽는다. [입력 준비](../interp/prepare.py) · [가중치 연결](../interp/model_io.py) |
-| SAE 학습·대조군 | [grid.py](grid.py), [resume_run.py](resume_run.py). 후자는 최초 E=8 단계와 300셀 변경 등록을 마친 실행을 이어가며 이전 보고서 또는 그 스냅샷을 사용한다. |
-| 환자 재추출·감사 | [postprocess.py](postprocess.py)는 셀별 공식 bootstrap과 안정성 감사를 실행한다. |
+| 공식 데이터, 실행 등록 | [manifest.py](manifest.py), [preregister.py](preregister.py), [amend.py](amend.py). 기존 실행의 등록 과정은 공식 테스트 로그와 참조 체크포인트 해시를 확인한다. |
+| 파형 전처리, 층별 표현 추출 | [adapter.py](adapter.py)는 이전 실행의 파형 캐시와 완료 기록을 `outputs/heartlang-interpretability/prepared/raw/`에서 읽는다. [입력 준비](../interp/prepare.py) | [가중치 연결](../interp/model_io.py) |
+| SAE 학습, 대조군 | [grid.py](grid.py), [resume_run.py](resume_run.py). 후자는 최초 E=8 단계와 300셀 변경 등록을 마친 실행을 이어가며 이전 보고서 또는 그 스냅샷을 사용한다. |
+| 환자 재추출, 감사 | [postprocess.py](postprocess.py)는 셀별 공식 bootstrap과 안정성 감사를 실행한다. |
 
-공개 CSV에는 네 모델의 집계값이 들어 있다. 셀별 부트스트랩 배열, 등록 파일, 환자별 표현과 가중치가 필요한 재집계·재학습의 범위는 [재현 안내](../../../docs/reproduction.md)에 정리했다.
+공개 CSV에는 네 모델의 집계값이 들어 있다. 셀별 부트스트랩 배열, 등록 파일, 환자별 표현과 가중치가 필요한 재집계, 재학습의 범위는 [재현 안내](../../../docs/reproduction.md)에 정리했다.

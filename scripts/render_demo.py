@@ -39,7 +39,7 @@ def detection(folder):
     for ax,(key,title,subtitle,unit) in zip(axes,labels):
         values=[float(next(r['value'] for r in source if r['metric']==key and r['variant']==v)) for v in ['A0','v2']]
         ax.barh([1,0],values,color=[GREY,GREEN],height=.43,zorder=3)
-        ax.set_yticks([1,0],['Original A0','Improved v2']);ax.set_ylim(-.55,1.62)
+        ax.set_yticks([1,0],['Original','Improved']);ax.set_ylim(-.55,1.62)
         ax.set_xlim(0,max(values)*1.43);ax.set_xlabel(unit,loc='right')
         ax.set_title(title,loc='left',fontsize=13,fontweight='bold',pad=30)
         ax.text(0,1.02,subtitle,transform=ax.transAxes,fontsize=8,color='#62736C')
@@ -47,7 +47,7 @@ def detection(folder):
         for y,v in zip([1,0],values):ax.text(v+max(values)*.045,y,f'{v:.2f} {unit}',va='center',fontsize=11,fontweight='bold')
     fig.subplots_adjust(left=.085,right=.99,bottom=.22,top=.73,wspace=.62)
     valid={r['variant']:int(r['denominator']) for r in source if r['metric']=='heart_rate_mae_bpm'}
-    fig.text(.02,.035,f"Descriptive cohort results. HR-valid denominators: A0 n={valid['A0']:,}; v2 n={valid['v2']:,}. Machine HR is the reference.",fontsize=8,color='#62736C')
+    fig.text(.02,.035,f"Descriptive cohort results. HR-valid denominators: original n={valid['A0']:,}; improved n={valid['v2']:,}. Machine HR is the reference.",fontsize=8,color='#62736C')
     save(fig,folder,'detection-improvement.svg')
 
 
@@ -59,7 +59,7 @@ def accessibility(folder):
         values=np.array([float(data[k]['auc']) for k in keys]);low=np.array([float(data[k]['ci_low']) for k in keys]);high=np.array([float(data[k]['ci_high']) for k in keys])
         ax.bar(x+offset,values,width,color=color,label=label,yerr=np.stack([values-low,high-values]),capsize=3,error_kw={'elinewidth':1.15,'ecolor':INK},zorder=3)
         for pos,v,hi in zip(x+offset,values,high):ax.text(pos,hi+.012,f'{v:.3f}',ha='center',fontsize=12,fontweight='bold')
-    ax.set_xticks(x,['Original A0 segmentation','Improved v2 segmentation']);ax.set_ylim(0,.51)
+    ax.set_xticks(x,['Original segmentation','Improved segmentation']);ax.set_ylim(0,.51)
     ax.set_ylabel('Clinical accessibility (correlation AUC)');ax.yaxis.grid(True,color='#EAF0ED',zorder=0)
     ax.legend(frameon=False,loc='upper left',ncols=2);ax.set_title('Clinical information is accessible before pretraining',loc='left',fontsize=14,fontweight='bold',pad=18)
     fig.subplots_adjust(left=.11,right=.98,bottom=.18,top=.84)
@@ -70,7 +70,7 @@ def accessibility(folder):
 def main():
     p=argparse.ArgumentParser(description=__doc__);p.add_argument('--output-dir',type=Path,default=ROOT/'docs/assets');args=p.parse_args()
     args.output_dir.mkdir(parents=True,exist_ok=True);style();detection(args.output_dir);accessibility(args.output_dir)
-    print('두 집계 그림을 생성했습니다. 데이터 다운로드·모델 학습·추론은 실행하지 않았습니다.')
+    print('두 집계 그림을 생성했습니다. 데이터 다운로드, 모델 학습, 추론은 실행하지 않았습니다.')
 
 
 if __name__=='__main__':main()

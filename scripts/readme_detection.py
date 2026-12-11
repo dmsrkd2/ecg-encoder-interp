@@ -1,7 +1,6 @@
-"""Read README detection metrics from the Phase 1b summaries or their archived report."""
+"""Read README detection metrics from the Phase 1b summaries."""
 import json
 import math
-import re
 from pathlib import Path
 
 
@@ -62,41 +61,4 @@ def detection_rows(phase1b_root):
         measures = hr["hr_abs_error_bpm"]
         metrics.append((measures["mean"], measures["n"], counts(hr["double_hr"]),
                         counts(csn["variants"][key]["truncated"])))
-    return make_rows(metrics)
-
-
-def report_match(pattern, text):
-    match = re.search(pattern, text)
-    if match is None:
-        raise ValueError(f"Missing Phase 1b report field: {pattern}")
-    return match
-
-
-def detection_report_rows(text):
-    """Read the MIMIC gate table, CSN sentence-truncation table and CSN split counts."""
-    rows = [[cell.strip() for cell in line.strip("|").split("|")]
-            for line in text.splitlines() if line.startswith("|")]
-
-    def row(first_column):
-        matches = [cells for cells in rows if cells[0].startswith(first_column)]
-        if len(matches) != 1:
-            raise ValueError(f"Expected one Phase 1b report row for {first_column}")
-        return matches[0]
-
-    header = row("MIMIC seed 0, 동일 20,000건")
-    errors = row("(b) 기계 HR 대비 MAE")
-    doubled = row("(c) 검출 HR/기계 HR")
-    # The denominator is reported as train/validation/test counts in the prepared-data section.
-    sizes = report_match(r"CSN은 ([\d,]+)/([\d,]+)/([\d,]+)", text).groups()
-    csn_total = sum(int(n.replace(",", "")) for n in sizes)
-    overflow_section = text.split("| 데이터셋 | 변형 | 절단 기록 (%) |")[-1].split("\n\n", 1)[0]
-    metrics = []
-    for key, _ in VARIANTS:
-        index = header.index(key)
-        mean, valid = report_match(r"^([\d.]+) bpm \(n=([\d,]+)\)$", errors[index]).groups()
-        numerator, denominator = report_match(r"^([\d,]+)/([\d,]+) \(", doubled[index]).groups()
-        count = report_match(rf"\| CSN \| {key} \| ([\d,]+) \(", overflow_section).group(1)
-        values = [int(s.replace(",", "")) for s in (valid, numerator, denominator, count)]
-        valid, numerator, denominator, overflow = values
-        metrics.append((float(mean), valid, (numerator, denominator), (overflow, csn_total)))
     return make_rows(metrics)
