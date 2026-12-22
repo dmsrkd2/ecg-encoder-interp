@@ -1,45 +1,49 @@
-# 결과를 읽는 방법
+# Methods
 
-이 문서는 박동 검출, 진단 성능, 임상 정보 접근성 결과에 사용한 데이터와 평가 지표를 설명한다.
+Definitions behind the numbers in the [README](../README.md).
 
-## 박동 분할
+## Segmentation
 
-기존 분할(코드의 `A0`)은 HeartLang의 원래 입력이고 개선 분할(`A0prime_v2`, 줄여서 `v2`)은 12리드 검출, 박동별 기저선 보정, 실제 이웃 파형을 채운 교사 입력, 자기 박동 구간의 입력, 복원 손실을 사용한다. 여러 변경을 함께 적용한 비교이므로 각 변경의 독립 효과를 뜻하지 않는다.
+The original segmentation (`A0`) is HeartLang's own input. The improved one (`A0prime_v2`, or `v2`) combines 12-lead beat detection, per-beat baseline correction, teacher inputs filled with the real neighboring waveform, and input and reconstruction loss restricted to each beat's own interval. These changes were applied together, so the comparison does not show the effect of each one.
 
-- 심박수 MAE와 이중 검출은 seed0으로 고정한 MIMIC-IV-ECG 20,000기록 코호트의 기술 통계다. 기계 RR에서 계산한 심박수를 참조하며 수동 박동 주석이 아니다. 유효 심박수 분모는 기존 분할 19,901, 개선 분할 19,954로 다르다.
-- 이중 심박수 검출은 검출 심박수/참조 심박수가 1.7–2.3인 경우다. 각각 1,878/19,901과 12/19,954다.
-- CSN의 절단 비율은 총 23,026기록 중 전체 토큰 수가 256을 넘은 기록의 비율이다. 기존 분할 4,887건, 개선 분할 2,224건이다. 절단과 리드 하나 전체가 사라지는 것은 같은 정의가 아니다.
-- 발표자료의 실제 파형 예시는 공개 PTB-XL에서 가져온 기존 시연 그림이다. README 상단의 분할 그림은 개념도다.
+- **Heart-rate error** is measured on a fixed cohort of 20,000 MIMIC-IV-ECG records (seed 0). The reference is the heart rate computed from the machine RR interval, not manual annotation. Records with a valid heart rate: 19,901 (original) and 19,954 (improved).
+- **Double-rate detection** means detected/reference heart rate is between 1.7 and 2.3: 1,878/19,901 and 12/19,954.
+- **Token overflow** is the share of 23,026 CSN records with more than 256 tokens: 4,887 and 2,224. Overflow does not necessarily remove a whole lead.
+- `beat-tokenization.png` is a schematic. `ecg-example.png` shows a public PTB-XL waveform.
 
-## 진단 성능 (네 모델, 분류기 시드 0)
+## Four-model comparison
 
-두 분할 방식 각각에 기존 벡터 양자화(VQ)와 연속 8축 표현을 적용했다. VQ 백본은 가린 패치의 이산 코드를 예측한다. 8축 교사는 파형 복원과 함께 RR 간격, P, QRS, T 전기축, P 지속시간, PR 분절, QRS 지속시간, JT 간격을 학습한다. 8축 백본은 가린 패치에서 고정 교사의 좌표를 예측한다. 두 8축 모델은 A0 교사 분할에서 구한 같은 좌표 스케일을 사용한다.
+Each segmentation is paired with two targets. VQ backbones predict the discrete code of masked patches. Eight-axis backbones predict the coordinates from a frozen teacher that was trained to reconstruct the waveform and regress RR interval, P, QRS and T axes, P duration, PR segment, QRS duration and JT interval. Both eight-axis models use the same coordinate scaling, fitted on the original-segmentation teacher split.
 
-네 모델은 같은 MIMIC-IV-ECG 검증 분할 80,004건으로 교사를 100에포크 학습했다. 백본은 별도의 훈련 분할 720,031건으로 학습했고 200에포크 학습률 일정 중 30에포크 체크포인트를 평가했다. 유효 배치는 네 모델 모두 512다. VQ의 시드 0 점수는 이전 30에포크 실험의 시험 예측에서 다시 계산했다. [학습, 평가 실행 안내](../experiments/heartlang-matched-three/README.md)
+- Teacher: 100 epochs on 80,004 records of the MIMIC-IV-ECG validation split. Backbone: 720,031 records of the training split, epoch 30 of a 200-epoch learning-rate schedule. Effective batch size is 512 for all four models.
+- Evaluation: linear classifier on the frozen backbone, seed 0, checkpoint chosen on validation data. Four PTB-XL tasks, CPSC2018 and CSN with 100%, 10% and 1% of the training labels, 18 conditions in total. All models use the same splits, test records and labels.
+- `*_primary_macro_auroc` averages labels with at least 10 positive and 1 negative test records. `*_all_label_macro_auroc` averages every label and is empty if any AUROC is undefined.
+- Improved segmentation with eight axes ranks first in 16 of 18 conditions. This is a ranking of single-seed scores without confidence intervals. [Full table](results/paper8_comparison.csv)
 
-- 시드 0으로 고정 백본 위의 선형 분류기를 학습하고 검증 성능으로 선택한 체크포인트를 시험했다. PTB-XL 4개 과제, CPSC2018, CSN에 훈련 라벨 100%, 10%, 1%를 적용해 모델별로 18개 점수를 얻었다. 모델 간에 각 조건의 학습, 검증, 시험 분할, 시험 기록과 정답 라벨을 대조했다.
-- CSV의 `*_primary_macro_auroc`는 시험 양성 10건 이상, 음성 1건 이상인 라벨별 AUROC의 산술평균이다. `*_all_label_macro_auroc`는 전체 라벨 평균이며, AUROC가 정의되지 않는 라벨이 있으면 비워 둔다. `eligible_labels`와 `all_labels`는 각각의 라벨 수다. [네 모델 전체 점수](results/paper8_comparison.csv)
-- 개선 분할 + 8축은 주지표 18개 조건 중 16개에서 가장 높았다. 이 순위는 한 시드에서 관측한 점수 순위다. 아래 이전 보고서의 신뢰구간은 두 VQ 모델 사이의 차이에만 해당한다.
+## Segmentation effect over three seeds
 
-## 이전 진단 성능 보고서 (두 VQ 모델, 분류기 시드 3개)
+The two VQ models were also evaluated with classifier seeds 0, 1 and 2. The backbones are the same as above. [Table](results/diagnostic_performance.csv)
 
-VQ 교사는 같은 MIMIC 검증 분할 80,004기록에서 100에폭, 백본은 훈련 분할 720,031기록에서 200에폭 학습률 일정으로 학습했다. 이전 보고서는 백본 30에포크 체크포인트를 비교했다. 선형 분류기의 검증 성능으로 체크포인트를 선택했다.
+- Reported AUROC is the mean of the three seeds.
+- For the 95% interval of the difference, predictions are first averaged over seeds, then the improved minus original AUROC is computed. It can differ slightly from the difference of the reported means.
+- The interval comes from 2,000 paired bootstrap resamples of test records. Resamples with an undefined AUROC are dropped, which leaves 1,999 for CSN and 2,000 for the other tasks.
+- With all labels, the interval lies above 0 for CPSC2018, CSN, PTB-XL superclass and subclass, and includes 0 for form and rhythm. With 1% of the labels, improved segmentation scored lower on CSN.
 
-- 표는 분류기 seed0/1/2의 시험 macro-AUROC 평균이다. 양성 10건 이상이며 음성도 있는 라벨을 고정해 평균했다.
-- 차이의 95% 구간은 세 seed의 예측 확률을 먼저 평균한 뒤 개선 분할에서 기존 분할을 뺀 값이다. 표의 AUROC 평균끼리 뺀 값과는 다를 수 있다.
-- 두 분할의 진단 성능 비교에서는 PTB-XL, CPSC2018, CSN 모두 ECG 기록 단위로 2,000회 복원추출했다. 매회 두 모델에 동일한 시험 기록 표본을 적용해 AUROC 차이를 계산했다.
-- 고정 라벨 중 AUROC를 정의할 수 없는 라벨이 생긴 반복은 제외했다. 유효 반복 수는 작은 결과 CSV에 남겼다. 라벨 100%의 CSN은 1,999회, 다른 과제는 2,000회다.
-- 라벨 100%에서 CPSC2018, CSN, PTB-XL 대분류, 세부분류의 차이 구간 하한이 0보다 컸다. 파형, 리듬 과제는 0을 포함했다. 라벨 1%의 CSN에서는 개선 분할 점수가 낮았다.
+## Clinical accessibility
 
-## 임상 해석 가능성
+We follow ECG-InterpBench at commit `de4e19d9ee8786eadef9d6530a01d585f933e8fc`, with its PTB-XL split of 15,149/3,325/3,325 records. This split differs from the folds used for diagnosis.
 
-공식 ECG-InterpBench 커밋 `de4e19d9ee8786eadef9d6530a01d585f933e8fc`의 정의를 사용했다. 공식 PTB-XL 분할은 15,149/3,325/3,325기록으로 진단 평가의 권장 fold 분할과 다르다. 자동 측정 개념 49개, 층 0/3/6/8/11, SAE 확장 배수 1/4/8/16/32, SAE seed4311/4312/4313을 사용했다. 각 모델 75셀, 네 모델 300셀이다.
+- 49 automatically measured concepts, layers 0/3/6/8/11, sparse autoencoder (SAE) expansion 1/4/8/16/32, three SAE seeds. That is 75 cells per model and 300 in total, all included.
+- For each concept, the best-matching SAE feature is chosen on the training split. Its absolute Pearson correlation is measured on the test split and averaged over concepts.
+- The score is the normalized area under this value over log SAE width. It is a correlation, not a diagnostic AUROC.
+- Intervals come from 2,000 bootstrap resamples of 2,862 test patients, paired across models.
 
-각 개념의 좌표는 train에서 선택하고 test에서 Pearson 절대 상관을 구했다. 49개 개념을 동일 가중 평균하고, 다섯 SAE 폭의 log 축 사다리꼴 적분을 정규화했다. 모든 층, 폭, seed를 포함하며 모델별 최고 폭을 골라 비교하지 않았다. 결측 측정값은 공식 train 평균으로 대치했다. 시험 환자 2,862명을 2,000회 재추출했고 대응하는 모델에 같은 추출을 적용했다.
+| Comparison | Difference | 95% CI |
+|---|---:|---:|
+| Improved vs original, pretrained | +0.0506 | [0.0444, 0.0571] |
+| Improved vs original, random weights | +0.0830 | [0.0750, 0.0910] |
+| Pretrained vs random, improved | -0.0023 | [-0.0056, 0.0015] |
 
-개선 분할과 기존 분할의 상관 AUC 차이는 사전학습 모델에서 +0.0506 [0.0444,0.0571], 무작위 모델에서 +0.0830 [0.0750,0.0910]이었다. 개선 분할의 사전학습−무작위 차이는 −0.0023 [−0.0056,0.0015]로 차이를 확인하지 못했다. 접근성은 임상 정보의 판독 가능성이며, 진단에서의 실제 사용이나 인과적 효과를 뜻하지 않는다. 사전학습 전체가 무효라는 결론도 아니다. [모델 간 차이와 대응 신뢰구간 원표](results/sources/model_contrasts.csv)
+Accessibility describes whether a measurement can be read from a single feature. It does not show that the model uses it for diagnosis, or that pretraining is useless. [All contrasts](results/sources/model_contrasts.csv)
 
-## 이전 세 모델 실험
-
-
-원 집계의 위치, 커밋, SHA-256은 [provenance.json](results/provenance.json)에 보존했다. 이력에 있는 과거 실험은 삭제 후에도 미사용 시험 자료로 소급해서 취급하지 않는다.
+Source files and hashes are recorded in [provenance.json](results/provenance.json).

@@ -17,8 +17,8 @@ RESULTS = Path("docs/results")
 PROBE_TABLE = "reports/artifacts/heartlang-a0prime-v2/linear_probe_comparison.csv"
 CLINICAL = "HeartLang/reports/interpbench/"
 TASKS = {
-    "ptb_super": "PTB-XL 진단 대분류", "ptb_sub": "PTB-XL 진단 세부 분류",
-    "ptb_form": "PTB-XL 파형 모양", "ptb_rhythm": "PTB-XL 리듬",
+    "ptb_super": "PTB-XL superclass", "ptb_sub": "PTB-XL subclass",
+    "ptb_form": "PTB-XL form", "ptb_rhythm": "PTB-XL rhythm",
     "cpsc2018": "CPSC2018", "csn": "CSN",
 }
 CSV_TASK_ORDER = ("cpsc2018", "csn", "ptb_super", "ptb_sub", "ptb_form", "ptb_rhythm")
@@ -27,6 +27,7 @@ PROBE_FIELDS = ("task", "train_percent", "a0_mean", "a0_sd", "v2_own_mean", "v2_
                 "evaluated_labels", "resamples", "defined_resamples")
 MODELS = ("heartlang_a0", "heartlang_v2own", "heartlang_random_a0", "heartlang_random_v2own")
 CLINICAL_FIELDS = ("model", "auc", "ci_low", "ci_high", "cells")
+ARMS = ("vq_a0", "vq_v2", "axes_a0", "axes_v2")
 
 
 def archived_source(name, manifest):
@@ -125,18 +126,38 @@ def replace_file(path, data):
         temporary.replace(path)
 
 
-def update_readme(document, detection, probes, clinical, contrast):
+def comparison_section(rows):
+    scores = {(row["task"], int(row["percent"])): [float(row[f"{arm}_primary_macro_auroc"]) for arm in ARMS]
+              for row in rows}
+    if set(scores) != {(task, pct) for task in TASKS for pct in (100, 10, 1)}:
+        raise ValueError("Expected six tasks at 100%, 10% and 1% in the four-model comparison")
+    wins = {pct: sum(max(scores[t, pct]) == scores[t, pct][-1] for t in TASKS) for pct in (100, 10, 1)}
+    lines = ["Test macro-AUROC with all training labels, classifier seed 0:", "",
+             "| Task | Original + VQ | Improved + VQ | Original + 8 axes | Improved + 8 axes |", "|---|---:|---:|---:|---:|"]
+    for task, label in TASKS.items():
+        cells = [f"{value:.3f}" for value in scores[task, 100]]
+        best = scores[task, 100].index(max(scores[task, 100]))
+        cells[best] = f"**{cells[best]}**"
+        lines.append(f"| {label} | " + " | ".join(cells) + " |")
+    lines += ["", f"Improved segmentation with eight axes ranks first in {wins[100]}/6 tasks with 100% of the labels, "
+              f"{wins[10]}/6 with 10% and {wins[1]}/6 with 1%. "
+              "[All 18 conditions](docs/results/paper8_comparison.csv)"]
+    return "\n".join(lines)
+
+
+def update_readme(document, detection, probes, clinical, contrast, comparison):
     measurements = {(r["metric"], r["variant"]): float(r["value"]) for r in detection}
 
-    def change(metric):
-        return f"{measurements[metric, 'A0']:.2f} → {measurements[metric, 'v2']:.2f}"
+    def change(metric, unit):
+        return f"{measurements[metric, 'A0']:.2f} to {measurements[metric, 'v2']:.2f}{unit}"
 
-    detection_text = (f"MIMIC-IV-ECG 2만 기록 코호트에서 심박수 오차는 **{change('heart_rate_mae_bpm')} bpm**, "
-                      f"심박수를 약 두 배로 검출한 비율은 **{change('double_heart_rate_percent')}%**였습니다. "
-                      f"CSN에서 256토큰을 초과한 기록은 **{change('truncated_records_percent')}%**였습니다.")
+    detection_text = (f"On 20,000 MIMIC-IV-ECG records, heart-rate error fell from {change('heart_rate_mae_bpm', ' bpm')}, "
+                      f"and records read at about twice the true rate from {change('double_heart_rate_percent', '%')}. "
+                      f"On CSN, records exceeding the 256-token limit fell from {change('truncated_records_percent', '%')}.")
     document = marked_section(document, "detection", detection_text)
+    document = marked_section(document, "comparison", comparison_section(comparison))
 
-    table = ["| 평가 과제 | 라벨 100% 기존 분할 | 라벨 100% 개선 분할 | 라벨 1% 기존 분할 | 라벨 1% 개선 분할 |",
+    table = ["| Task | 100% labels, original | 100% labels, improved | 1% labels, original | 1% labels, improved |",
              "|---|---:|---:|---:|---:|"]
     scores = {(r["task"], int(r["train_percent"])): r for r in probes}
     for task, label in TASKS.items():
@@ -145,20 +166,19 @@ def update_readme(document, detection, probes, clinical, contrast):
     higher = {pct: sum(float(scores[t, pct]["v2_own_mean"]) > float(scores[t, pct]["a0_mean"])
                        for t in TASKS) for pct in (100, 1)}
     positive = sum(float(scores[t, 100]["paired_delta_ci_lower"]) > 0 for t in TASKS)
-    table.extend(["", f"라벨 100%에서 개선 분할의 평균 AUROC가 더 높은 과제는 {higher[100]}/{len(TASKS)}개였고, "
-                  f"차이의 95% 신뢰구간 하한이 0보다 큰 과제는 {positive}/{len(TASKS)}개였습니다. "
-                  f"라벨 1%에서는 {higher[1]}/{len(TASKS)}개 과제에서 평균 AUROC가 더 높았습니다. "
-                  "[평가 방법](docs/methods.md), [과제별 차이와 95% 신뢰구간](docs/results/diagnostic_performance.csv)"])
+    table.extend(["", f"With 100% of the labels, improved segmentation scores higher on {higher[100]}/{len(TASKS)} tasks, "
+                  f"and the 95% interval of the difference lies above 0 on {positive}/{len(TASKS)}. "
+                  f"With 1%, it scores higher on {higher[1]}/{len(TASKS)}. "
+                  "[Differences and intervals](docs/results/diagnostic_performance.csv)"])
     document = marked_section(document, "diagnostic", "\n".join(table))
 
     auc = {r["model"]: float(r["auc"]) for r in clinical}
     low, high = float(contrast["ci_low"]), float(contrast["ci_high"])
-    clinical_text = (f"무작위 가중치에서 측정한 상관 AUC는 기존 분할 **{auc['heartlang_random_a0']:.3f}**, "
-                     f"개선 분할 **{auc['heartlang_random_v2own']:.3f}**였습니다. 사전학습한 개선 분할 모델의 상관 AUC는 "
-                     f"**{auc['heartlang_v2own']:.3f}**입니다. 사전학습 후 값에서 무작위 가중치의 값을 뺀 차이의 95% 신뢰구간은 "
-                     f"**[{low:.4f}, {high:.4f}]**였습니다.")
+    clinical_text = (f"With random weights, the score is {auc['heartlang_random_a0']:.3f} for the original segmentation and "
+                     f"{auc['heartlang_random_v2own']:.3f} for the improved one. Pretraining the improved model gives "
+                     f"{auc['heartlang_v2own']:.3f} (difference from random weights: 95% CI [{low:.4f}, {high:.4f}]).")
     if low <= 0 <= high:
-        clinical_text += " 이 구간은 0을 포함해 사전학습 전후의 차이를 확인하기 어려웠습니다."
+        clinical_text += " For the improved model, we could not detect a change from pretraining."
     return marked_section(document, "clinical", clinical_text)
 
 
@@ -171,7 +191,8 @@ def main():
     parser.add_argument("--diagnostic-json", type=Path, help="full_ep30 aggregate from the three-seed probes")
     parser.add_argument("--clinical-summary", type=Path, help="directory with model_auc.csv and model_contrasts.csv")
     args = parser.parse_args()
-    manifest = json.loads((ROOT / RESULTS / "provenance.json").read_text(encoding="utf-8"))["sources"]
+    provenance = json.loads((ROOT / RESULTS / "provenance.json").read_text(encoding="utf-8"))
+    manifest = provenance["sources"]
     if args.phase1b_root:
         detection = detection_rows(args.phase1b_root)
     else:
@@ -188,12 +209,16 @@ def main():
         clinical, contrast = clinical_rows(archived_source(CLINICAL + "model_auc.csv", manifest),
                                           archived_source(CLINICAL + "model_contrasts.csv", manifest))
 
+    comparison_bytes = (ROOT / RESULTS / "paper8_comparison.csv").read_bytes()
+    if hashlib.sha256(comparison_bytes).hexdigest() != provenance["eight_axis_results"]["sha256"]:
+        raise ValueError("Four-model comparison differs from its recorded SHA-256")
+    comparison = list(csv.DictReader(io.StringIO(comparison_bytes.decode("utf-8"))))
     readme = (ROOT / "README.md").read_text(encoding="utf-8")
     outputs = {
         RESULTS / "detection_summary.csv": csv_bytes(DETECTION_FIELDS, detection),
         RESULTS / "diagnostic_performance.csv": csv_bytes(PROBE_FIELDS, probes),
         RESULTS / "clinical_accessibility.csv": csv_bytes(CLINICAL_FIELDS, clinical),
-        Path("README.md"): update_readme(readme, detection, probes, clinical, contrast).encode("utf-8"),
+        Path("README.md"): update_readme(readme, detection, probes, clinical, contrast, comparison).encode("utf-8"),
     }
     changed = [name for name, data in outputs.items()
                if not (ROOT / name).is_file() or (ROOT / name).read_bytes() != data]
@@ -204,7 +229,7 @@ def main():
     for name, local in (("Detection", args.phase1b_root), ("Diagnostic", args.diagnostic_json),
                         ("Clinical", args.clinical_summary)):
         print(f"{name}: {local if local else 'published aggregate'}")
-    print(f"Verified 3 historical README sections and 3 result CSVs. Files updated: {len(changed)}.")
+    print(f"Verified 4 README sections and 4 result CSVs. Files updated: {len(changed)}.")
 
 
 if __name__ == "__main__":

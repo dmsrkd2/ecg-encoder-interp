@@ -1,2 +1,2 @@
-# Dependencies for the aggregate-result demo only; model environments are separate.
+# Figures and README check only. Training environments are listed separately.
 matplotlib==3.10.8

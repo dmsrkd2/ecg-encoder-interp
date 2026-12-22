@@ -1,4 +1,8 @@
-"""Verify the bundled HeartLang sources against Git blob IDs from each training checkout."""
+"""Verify the bundled HeartLang sources against pinned Git blob IDs.
+
+IDs come from each training checkout, except paths.yaml and experiment.py, where machine-specific
+paths were replaced for release and the ID is that of the released file.
+"""
 import hashlib
 import json
 from pathlib import Path

@@ -1,4 +1,4 @@
-"""Render the two README figures from published aggregate results, without ECG data."""
+"""Render the README figures from published aggregate results, without ECG data."""
 from __future__ import annotations
 import argparse,csv
 from pathlib import Path
@@ -51,6 +51,29 @@ def detection(folder):
     save(fig,folder,'detection-improvement.svg')
 
 
+def comparison(folder):
+    tasks=[('ptb_super','PTB-XL superclass'),('ptb_sub','PTB-XL subclass'),('ptb_form','PTB-XL form'),
+        ('ptb_rhythm','PTB-XL rhythm'),('cpsc2018','CPSC2018'),('csn','CSN')]
+    arms=[('vq_a0','Original + VQ',GREY,'white','o'),('vq_v2','Improved + VQ',GREEN,'white','o'),
+        ('axes_a0','Original + 8 axes',GREY,GREY,'s'),('axes_v2','Improved + 8 axes',GREEN,GREEN,'s')]
+    data={r['task']:r for r in rows('paper8_comparison.csv') if r['percent']=='100'}
+    fig,ax=plt.subplots(figsize=(9.6,4.6));y=np.arange(len(tasks))[::-1]
+    for position,(key,_) in zip(y,tasks):
+        values=[float(data[key][f'{arm}_primary_macro_auroc']) for arm,*_ in arms]
+        ax.plot([min(values),max(values)],[position]*2,color='#DDE5E1',lw=5,solid_capstyle='round',zorder=1)
+        ax.text(max(values)+.004,position,f'{max(values):.3f}',va='center',fontsize=11,fontweight='bold')
+    for arm,label,edge,face,marker in arms:
+        ax.scatter([float(data[key][f'{arm}_primary_macro_auroc']) for key,_ in tasks],y,s=78,marker=marker,
+            facecolor=face,edgecolor=edge,linewidth=2,label=label,zorder=3)
+    ax.set_yticks(y,[label for _,label in tasks]);ax.set_xlim(.765,.945);ax.set_ylim(-.6,5.6)
+    ax.set_xlabel('Test macro-AUROC (axis starts at 0.765)');ax.xaxis.grid(True,color='#EAF0ED',zorder=0)
+    ax.spines['left'].set_visible(False);ax.tick_params(axis='y',length=0)
+    ax.legend(frameon=False,loc='lower left',bbox_to_anchor=(-.01,1.0),ncols=4,handletextpad=.3,columnspacing=1.6)
+    fig.subplots_adjust(left=.17,right=.98,bottom=.19,top=.88)
+    fig.text(.17,.03,'Frozen backbone, linear classifier, 100% training labels, one classifier seed.',fontsize=8,color='#62736C')
+    save(fig,folder,'diagnostic-comparison.svg')
+
+
 def accessibility(folder):
     data={r['model']:r for r in rows('clinical_accessibility.csv')};fig,ax=plt.subplots(figsize=(8.8,4.8))
     x=np.array([0.,1.]);width=.29
@@ -69,8 +92,8 @@ def accessibility(folder):
 
 def main():
     p=argparse.ArgumentParser(description=__doc__);p.add_argument('--output-dir',type=Path,default=ROOT/'docs/assets');args=p.parse_args()
-    args.output_dir.mkdir(parents=True,exist_ok=True);style();detection(args.output_dir);accessibility(args.output_dir)
-    print('두 집계 그림을 생성했습니다. 데이터 다운로드, 모델 학습, 추론은 실행하지 않았습니다.')
+    args.output_dir.mkdir(parents=True,exist_ok=True);style();detection(args.output_dir);comparison(args.output_dir);accessibility(args.output_dir)
+    print(f'Rendered 3 figures from published aggregates to {args.output_dir}')
 
 
 if __name__=='__main__':main()
